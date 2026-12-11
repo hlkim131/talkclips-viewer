@@ -133,6 +133,9 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
 }
 @supports (height: 100dvh) { .video-frame { width: min(100%, calc(34dvh * 16 / 9)); } }
 .video-frame iframe, #yt { width: 100%; height: 100%; display: block; border: 0; }
+/* 쇼츠: 세로 영상 칸. 화면 높이의 42%까지 (세로 영상은 폭이 좁아 가로 영상보다 조금 더 높게) */
+.short .video-frame { aspect-ratio: 9 / 16; width: calc(42vh * 9 / 16); }
+@supports (height: 100dvh) { .short .video-frame { width: calc(42dvh * 9 / 16); } }
 .notice { grid-area: notice; margin: 6px 12px 0; padding: 6px 10px; border-radius: 8px; background: var(--mark); font-size: 0.82rem; }
 .notice:empty { display: none; }
 
@@ -264,6 +267,7 @@ body:not(.show-summary) .summary { display: none; }
   }
   .video-box { align-items: center; padding: 8px; }
   .video-frame { width: min(100%, calc((100vh - 16px) * 16 / 9)); }
+  .short .video-frame { width: calc((100vh - 16px) * 9 / 16); }
   .cards { --side: 6%; padding: 6px 0; }
   .card { padding: 8px 12px 10px; }
   .card-en { font-size: 1.05rem; }
@@ -330,7 +334,7 @@ body:not(.show-summary) .summary { display: none; }
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15L19.5 12z"/></svg>
       </button>
       <button class="pad rec" id="rec-btn" aria-pressed="false" title="누르는 동안 녹음 (V)">🎙 말하기</button>
-      <button class="pad" id="cmp-btn" disabled title="원본 → 내 녹음 (C)">비교</button>
+      <button class="pad" id="cmp-btn" disabled title="내 녹음 → 원본 (C)">비교</button>
     </div>
   </div>
 </div>
@@ -575,7 +579,8 @@ function ytcardsQueue(o) {
 }
 
 // ==== 문장별 녹음 ====
-// ytcards(src/ytcards/viewer/assets/recording.js, feaf4dd)에서 복사했다. 바꾼 곳: 녹음 DB 이름(REC_DB).
+// ytcards(src/ytcards/viewer/assets/recording.js, feaf4dd)에서 복사했다. 바꾼 곳: 녹음 DB 이름(REC_DB),
+// 비교 듣기 순서(내 녹음 → 원본. ytcards는 원본 → 내 녹음)와 그에 따른 myVoice.play의 끝 알림.
 // 두 프로젝트에서 함께 고치기 쉽게 함수 이름(ytcards*)은 그대로 둔다.
 // viewer.fill_template()이 viewer.html 스크립트 맨 앞(talkclipsViewer 밖)에 끼워 넣는다.
 // talkclips에서는 o.queue가 클립마다의 재생 목록을 감싼 것이고, 문장 번호는 모든 클립 문장을 이어 붙인 순번이다.
@@ -583,13 +588,14 @@ function ytcardsQueue(o) {
 // ytcardsRecordingBrowser: 브라우저 adapter (마이크, IndexedDB 녹음 저장소, 내 녹음 재생).
 // tests/viewer/recording.test.mjs가 가짜 adapter로 ytcardsRecording을 테스트한다.
 //
-// 녹음·비교 대상은 현재 문장이다. 누르는 동안 녹음하고, 떼면 저장한 뒤 바로 비교해 들려준다.
+// 녹음·비교 대상은 현재 문장이다. 누르는 동안 녹음하고, 떼면 저장한 뒤 바로 비교해 들려준다:
+// 방금 말한 내 녹음 → 잠깐 쉬고 → 원본 문장을 처음부터 한 번.
 //
 // o.sentences       [{id, start, end}, ...]
 // o.queue           재생 목록: current(), stop(), playSentence(i, {pauseAfter, then}), rate()
 // o.mic             open(): Promise (실패하면 안내 문구로 reject), start(), stop(): Promise<녹음>, close()
 // o.store           loadAll(): Promise<{문장 id: 녹음}>, save(id, 녹음): Promise<저장했는지>, remove(id), clear()
-// o.myVoice         play(녹음), stop()
+// o.myVoice         play(녹음, 끝났을 때), stop()  (stop으로 멈추면 끝 알림을 부르지 않는다)
 // o.timers, o.now   setTimeout/clearTimeout, 현재 시각(ms)
 // o.confirm(문구)   예/아니요
 // o.onChange()      has()·isRecording()이 바뀌었을 수 있을 때
@@ -601,7 +607,7 @@ function ytcardsRecording(o) {
   var onChange = o.onChange || function () {};
   var onMessage = o.onMessage || function () {};
   var MIC_IDLE_MS = 5 * 60 * 1000; // 녹음하지 않고 이만큼 지나면 마이크를 닫는다 (권한을 다시 묻지 않게 그동안 열어 둔다)
-  var COMPARE_PAUSE = 0.4; // 비교 듣기: 원본과 내 녹음 사이 (초)
+  var COMPARE_PAUSE = 0.4; // 비교 듣기: 내 녹음과 원본 사이 (초)
   var MIN_REC_MS = 500; // 이보다 짧은 녹음은 잘못 누른 것으로 보고 버린다
 
   var recs = {}; // 문장 id → 녹음. 문장마다 최신 하나만 둔다
@@ -609,6 +615,7 @@ function ytcardsRecording(o) {
   var holding = false;
   var micOpen = false;
   var recStopTimer = null, micIdleTimer = null;
+  var compareTimer = null; // 비교 듣기: 내 녹음이 끝난 뒤 원본을 재생할 때까지
 
   function msg(text, ms) { onMessage(text, ms || 2500); }
   function has(i) { return !!recs[S[i].id]; }
@@ -632,6 +639,7 @@ function ytcardsRecording(o) {
   function startRecording() {
     var i = queue.current();
     // 스피커 소리가 섞이지 않게 재생을 멈추고 녹음한다
+    timers.clearTimeout(compareTimer);
     queue.stop();
     myVoice.stop();
     openMic().then(function () {
@@ -719,16 +727,21 @@ function ytcardsRecording(o) {
       return;
     }
     stopRecording();
-    queue.playSentence(i, {
-      pauseAfter: COMPARE_PAUSE,
-      then: function () {
-        myVoice.stop();
-        myVoice.play(recs[id]);
-      },
+    timers.clearTimeout(compareTimer);
+    queue.stop();
+    myVoice.stop();
+    // 내 녹음 → 잠깐 쉬고 → 원본 문장 처음부터 한 번 (반복 재생 방식이어도 한 번만)
+    myVoice.play(recs[id], function () {
+      compareTimer = timers.setTimeout(function () {
+        compareTimer = null;
+        queue.playSentence(i, { then: function () {} });
+      }, COMPARE_PAUSE * 1000);
     });
   }
-  // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게)
+  // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게).
+  // 비교 듣기가 원본을 재생할 때도 불리지만 그때는 내 녹음이 이미 끝났다
   function originalStarted() {
+    timers.clearTimeout(compareTimer);
     myVoice.stop();
     stopRecording();
   }
@@ -861,14 +874,20 @@ function ytcardsRecordingBrowser(url, recAudio) {
 
   var recUrl = null;
   var myVoice = {
-    play: function (blob) {
+    play: function (blob, ended) {
       recUrl = URL.createObjectURL(blob);
       recAudio.src = recUrl;
+      // 끝까지 들었거나 재생할 수 없으면 다음으로 (stop()은 이 알림을 지운다)
+      recAudio.onended = recAudio.onerror = function () {
+        recAudio.onended = recAudio.onerror = null;
+        if (ended) ended();
+      };
       // 시작하기 전에 stop()으로 멈추면 거부되는 Promise (정상 흐름)
       var p = recAudio.play();
       if (p && p.catch) p.catch(function () {});
     },
     stop: function () {
+      recAudio.onended = recAudio.onerror = null;
       recAudio.pause();
       if (recUrl) {
         URL.revokeObjectURL(recUrl);
@@ -969,7 +988,8 @@ function wrapPlayer(p) {
     },
     get paused() { return !wantPlay; },
     get playbackRate() { return p.getPlaybackRate(); },
-    set playbackRate(r) { p.setPlaybackRate(r); },
+    // 같은 속도면 다시 보내지 않는다 (클립을 바꿀 때마다 재생 목록이 속도를 다시 정한다)
+    set playbackRate(r) { if (p.getPlaybackRate() !== r) p.setPlaybackRate(r); },
     play() { wantPlay = true; p.playVideo(); },
     pause() { wantPlay = false; p.pauseVideo(); },
     seeking() { return seek !== null; },
@@ -994,6 +1014,7 @@ function init() {
     return;
   }
   document.documentElement.classList.add("tc-fixed");
+  document.body.classList.toggle("short", !!PLAN.short);
   document.title = `${PLAN.title} · 클립 ${clips.length}개`;
   $("title").textContent = PLAN.title;
   const yt = el("a", "", "YouTube");
