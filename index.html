@@ -132,7 +132,8 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
   border-radius: 10px; overflow: hidden; background: #000;
 }
 @supports (height: 100dvh) { .video-frame { width: min(100%, calc(34dvh * 16 / 9)); } }
-.video-frame iframe, #yt { width: 100%; height: 100%; display: block; border: 0; }
+.video-frame iframe, #yt, #media { width: 100%; height: 100%; display: block; border: 0; }
+#media { object-fit: contain; background: #000; }
 /* 쇼츠: 세로 영상 칸. 화면 높이의 42%까지 (세로 영상은 폭이 좁아 가로 영상보다 조금 더 높게) */
 .short .video-frame { aspect-ratio: 9 / 16; width: calc(42vh * 9 / 16); }
 @supports (height: 100dvh) { .short .video-frame { width: calc(42dvh * 9 / 16); } }
@@ -289,6 +290,7 @@ body:not(.show-summary) .summary { display: none; }
     아직 영상이 없습니다.<br>
     PC에서 <b>talkclips publish</b>로 올리거나, <b>talkclips plan</b>이 만든 <b>viewer.html</b>(또는 plan.json)을 휴대폰에 옮긴 뒤 <b>+ 가져오기</b>로 고르세요.
     가져온 계획은 이 앱 안에만 저장됩니다. 영상은 YouTube에서 바로 재생하므로 인터넷이 필요합니다.
+    인터넷 없이 보려면 <b>talkclips offline</b>이 만든 <b>viewer.offline.html</b>(영상을 담은 파일)을 가져오세요.
   </p>
   <p class="lib-foot" id="lib-foot"></p>
 </section>
@@ -315,6 +317,8 @@ body:not(.show-summary) .summary { display: none; }
     <button class="list-btn" id="list-btn" title="클립 목록">☰ 클립</button>
   </div>
   <div class="video-box" id="video-box">
+    <!-- 영상을 담은 뷰어(viewer.offline.html)는 MEDIA 자리에 영상 요소(#media)가 들어가고, 웹앱은 가져온 영상으로 같은 요소를 만든다.
+         #media가 있으면 그 영상을, 없으면 #yt 자리에 YouTube 임베드를 띄운다 -->
     <div class="video-frame"><div id="yt"></div></div>
   </div>
   <div class="notice" id="notice"></div>
@@ -902,7 +906,7 @@ function ytcardsRecordingBrowser(url, recAudio) {
 // 클립 뷰어. viewer.html은 파일에 든 계획으로, 웹앱은 저장소에서 꺼낸 계획으로 부른다 (스크립트 끝의 BOOT 자리)
 function talkclipsViewer(PLAN) {
 const FORMAT = 1;
-const TICK_MS = 50;           // 재생 위치 확인 간격: 클립·문장 끝에서 멈추는 오차를 정한다 (YouTube 플레이어는 timeupdate가 없다)
+const TICK_MS = 50;           // 재생 위치 확인 간격: 클립·문장 끝에서 멈추는 오차를 정한다 (YouTube 플레이어는 timeupdate가 없어 <video>도 같이)
 const NEXT_GAP_MS = 700;      // 이어 보기에서 클립 사이 쉬는 시간
 const DRIFT_SECONDS = 1.5;    // 클립 범위에서 이만큼 벗어나면 사용자가 직접 옮긴 것으로 본다
 const SEEK_SETTLE_MS = 3000;  // seekTo 뒤 getCurrentTime이 새 위치를 돌려줄 때까지 기다리는 최대 시간
@@ -939,8 +943,9 @@ const S = clips.map((c) => {
   return ss;
 });
 
-let player = null;    // YouTube 플레이어
-let media = null;     // YouTube 플레이어를 <audio>처럼 감싼 것 (재생 목록이 쓴다)
+const video = $("media");  // 담은 영상 (영상을 담은 뷰어·웹앱이 가져온 영상). 없으면 YouTube 임베드로 재생한다
+let player = null;    // YouTube 플레이어 또는 담은 영상의 <video>
+let media = null;     // 플레이어를 <audio>처럼 감싼 것 (재생 목록이 쓴다)
 let ready = false;
 let queue = null;     // 지금 클립의 재생 목록
 let current = null;   // 지금 클립 번호 (null이면 자유 재생: 영상에서 직접 옮긴 뒤)
@@ -998,6 +1003,21 @@ function wrapPlayer(p) {
       if (s === YT.PlayerState.PLAYING) wantPlay = true;
       else if (s === YT.PlayerState.PAUSED || s === YT.PlayerState.ENDED) wantPlay = false;
     },
+  };
+}
+
+// 담은 영상(<video>)은 이미 재생 목록이 아는 모양이다. YouTube 플레이어 감싸기와 맞춰 seeking()·stateChanged()만 더한다
+function wrapVideo(v) {
+  return {
+    get currentTime() { return v.currentTime; },
+    set currentTime(t) { v.currentTime = t; },
+    get paused() { return v.paused; },
+    get playbackRate() { return v.playbackRate; },
+    set playbackRate(r) { v.playbackRate = r; },
+    play() { return v.play(); },
+    pause() { v.pause(); },
+    seeking() { return v.seeking; },
+    stateChanged() {},
   };
 }
 
@@ -1060,11 +1080,15 @@ function init() {
   // 창 크기·화면 방향이 바뀌면 카드 폭이 바뀌므로 지금 카드를 다시 가운데로
   window.addEventListener("resize", () => placeTrack(0, false));
 
+  if (video) {
+    setupVideo();
+    return;
+  }
   if (location.protocol === "file:") {
-    notice("파일로 열면 YouTube 임베드가 재생되지 않습니다 (오류 153). <code>talkclips view</code>로 여세요.");
+    notice("파일로 열면 YouTube 임베드가 재생되지 않습니다 (오류 153). <code>talkclips view</code>로 열거나, 파일로 보려면 <code>talkclips offline</code>으로 영상을 담은 뷰어를 만드세요.");
   }
   if (PLAN.embeddable === false) {
-    notice("업로더가 임베드 재생을 막은 영상입니다. 원본에서 보거나 <code>talkclips render</code>로 mp4를 만드세요.");
+    notice("업로더가 임베드 재생을 막은 영상입니다. 원본에서 보거나 <code>talkclips offline</code>으로 영상을 담은 뷰어를 만드세요.");
   }
 
   const s = document.createElement("script");
@@ -1097,6 +1121,28 @@ window.onYouTubeIframeAPIReady = () => {
     },
   });
 };
+
+// 담은 영상으로 재생한다: YouTube 임베드 대신 <video>. 영상 전체가 들어 있어 클립 밖으로도 옮겨 볼 수 있다 (영상 컨트롤)
+function setupVideo() {
+  $("yt").remove();
+  video.playsInline = true;
+  video.controls = true;
+  video.preload = "auto";
+  player = video;
+  media = wrapVideo(video);
+  // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게)
+  video.addEventListener("play", () => { recording.originalStarted(); renderControls(); });
+  video.addEventListener("pause", renderControls);
+  video.addEventListener("ended", () => { queue?.ended(); renderControls(); });
+  video.addEventListener("error", () => notice("담은 영상을 재생하지 못했습니다. 파일이 잘렸을 수 있습니다 (옮기는 중 용량 제한 등)."));
+  const start = () => {
+    if (ready) return;
+    ready = true;
+    setInterval(tick, TICK_MS);
+  };
+  if (video.readyState >= 1) start();
+  else video.addEventListener("loadedmetadata", start, { once: true });
+}
 
 function notice(html) { $("notice").innerHTML = html; }
 
@@ -1522,9 +1568,11 @@ function updateOrigLink() {
 init();
 showCard(0);
 }
-// ==== 클립 계획 읽기 ====
-// webapp.py가 웹앱 스크립트 앞에 끼워 넣는다. 가져오는 파일은 talkclips plan이 만든 viewer.html 또는 plan.json.
-// 이미 휴대폰에 옮겨 둔 예전 viewer.html도 계속 읽어야 하므로, 아래 표식(<script id="plan">)을 바꾸면 예전 파일을 못 읽는다
+// ==== 클립 계획·영상 읽기 ====
+// webapp.py가 웹앱 스크립트 앞에 끼워 넣는다. 가져오는 파일은 talkclips plan이 만든 viewer.html 또는 plan.json,
+// talkclips offline이 만든 영상을 담은 viewer.offline.html.
+// 이미 휴대폰에 옮겨 둔 예전 파일도 계속 읽어야 하므로, 아래 표식(<script id="plan">, <video id="media" … src=…>)을 바꾸면
+// 예전 파일을 못 읽는다
 // (tests/js/plan_page.test.mjs가 viewer.py로 만든 파일 모양을 확인한다).
 //
 // text: 파일 내용, maxFormat: 읽을 수 있는 가장 높은 계획 형식 버전
@@ -1552,13 +1600,22 @@ function talkclipsReadPlan(text, maxFormat) {
   return plan;
 }
 
+// 영상을 담은 뷰어(viewer.offline.html)면 영상 data URI, 영상이 없는 파일이면 null
+function talkclipsReadMedia(text) {
+  "use strict";
+  var m = text.match(/<video id="media"[^>]*\ssrc="(data:video\/[^"]+)"/);
+  return m ? m[1] : null;
+}
+
 // ==== 웹앱: 영상 목록·가져오기 ====
 // webapp.py가 viewer.html 스크립트 끝(talkclipsViewer 정의 뒤)에 plan_page.js와 함께 끼워 넣는다.
-// ytcards 웹앱(webapp_app.js)과 같은 흐름이다. 다른 점: 영상 파일이 없고(YouTube에서 재생) 계획만 다룬다.
+// ytcards 웹앱(webapp_app.js)과 같은 흐름이다. 다른 점: 영상은 보통 YouTube에서 재생하고, 영상을 담은 파일을 가져왔을 때만 보관한다.
 // 계획은 두 곳에서 온다:
 //   올린 계획: talkclips publish가 앱과 함께 올린 plans/index.json(목록)과 plans/<영상 id>.json. 매번 서버에서 새로 받는다
 //   가져온 계획: 휴대폰에서 고른 viewer.html(plan.json). 이 브라우저의 IndexedDB에만 저장되고 어디로도 전송되지 않는다
 // 같은 영상이 둘 다 있으면 올린 계획을 쓴다.
+// 영상을 담은 viewer.offline.html을 가져오면 영상도 IndexedDB(media)에 보관하고, 그 영상을 열 때 YouTube 대신 그 영상으로 재생한다
+// (계획이 올린 것이어도). 영상만 남기는 일은 없다: 🗑는 가져온 계획·영상·녹음을 함께 지운다.
 // 주소에 ?v=<영상 id>가 있으면 그 영상의 클립 화면을, 없으면 목록을 보여 준다.
 // 영상을 바꿀 때는 페이지를 새로 연다 (클립 화면이 문서 전체에 이벤트를 걸기 때문)
 (function () {
@@ -1571,17 +1628,23 @@ function talkclipsReadPlan(text, maxFormat) {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
   // plans: {id: 영상 id, title, plan, clips, seconds, addedAt, openedAt}
+  // media: 영상 id → 영상 Blob (영상을 담은 viewer.offline.html을 가져왔을 때만. 버전 2에서 더함)
   var appDb = new Promise(function (resolve, reject) {
-    var req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = function () { req.result.createObjectStore("plans", { keyPath: "id" }); };
+    var req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = function () {
+      var db = req.result;
+      if (!db.objectStoreNames.contains("plans")) db.createObjectStore("plans", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("media")) db.createObjectStore("media");
+    };
     req.onsuccess = function () { resolve(req.result); };
     req.onerror = function () { reject(req.error); };
   });
-  function run(mode, fn) {
+  // fn(t)가 돌려준 요청의 결과로 끝난다 (stores: 저장소 이름 또는 목록)
+  function run(stores, mode, fn) {
     return appDb.then(function (db) {
       return new Promise(function (resolve, reject) {
-        var t = db.transaction("plans", mode);
-        var req = fn(t.objectStore("plans"));
+        var t = db.transaction(stores, mode);
+        var req = fn(t);
         t.oncomplete = function () { resolve(req ? req.result : undefined); };
         t.onerror = t.onabort = function () { reject(t.error); };
       });
@@ -1607,7 +1670,8 @@ function talkclipsReadPlan(text, maxFormat) {
     document.body.classList.add("app-study");
     Promise.all([
       fetchJson("plans/" + encodeURIComponent(id) + ".json"),
-      run("readonly", function (s) { return s.get(id); }),
+      run("plans", "readonly", function (t) { return t.objectStore("plans").get(id); }),
+      run("media", "readonly", function (t) { return t.objectStore("media").get(id); }),
     ]).then(function (r) {
       var plan = null;
       try { plan = r[0] ? talkclipsReadPlan(r[0], MAX_FORMAT) : null; } catch (e) { plan = null; }
@@ -1618,10 +1682,17 @@ function talkclipsReadPlan(text, maxFormat) {
         return;
       }
       document.getElementById("back").hidden = false;
+      // 가져온 영상이 있으면 클립 화면이 YouTube 대신 이 영상으로 재생한다 (#media)
+      if (r[2]) {
+        var media = document.createElement("video");
+        media.id = "media";
+        media.src = URL.createObjectURL(r[2]);
+        document.getElementById("yt").before(media);
+      }
       talkclipsViewer(plan);
       if (v) {
         v.openedAt = Date.now();
-        run("readwrite", function (s) { return s.put(v); });
+        run("plans", "readwrite", function (t) { return t.objectStore("plans").put(v); });
       }
     });
   }
@@ -1647,17 +1718,24 @@ function talkclipsReadPlan(text, maxFormat) {
     });
   }
 
-  // 목록 항목: {id, title, clips, seconds, when(정렬용 ms), label("올림"·"가져옴"), local(가져온 것만 🗑)}
+  // 목록 항목: {id, title, clips, seconds, when(정렬용 ms), label("올림"·"가져옴"), local(가져온 것이 있으면 🗑), media(영상 담김)}
   function renderList() {
-    Promise.all([publishedList(), run("readonly", function (s) { return s.getAll(); })]).then(function (r) {
-      var seen = {}, videos = [];
+    Promise.all([
+      publishedList(),
+      run("plans", "readonly", function (t) { return t.objectStore("plans").getAll(); }),
+      run("media", "readonly", function (t) { return t.objectStore("media").getAllKeys(); }),
+    ]).then(function (r) {
+      var local = {}, hasMedia = {}, videos = [];
+      r[1].forEach(function (v) { local[v.id] = v; });
+      r[2].forEach(function (id) { hasMedia[id] = true; });
       r[0].forEach(function (e) {
-        seen[e.id] = true;
-        videos.push({ id: e.id, title: e.title, clips: e.clips, seconds: e.seconds, when: Date.parse(e.published) || 0, label: e.published + " 올림", local: false });
+        // 올린 계획은 talkclips publish --remove로 내린다. 같은 영상을 가져왔으면(영상을 담은 파일 등) 가져온 것만 🗑로 지운다
+        videos.push({ id: e.id, title: e.title, clips: e.clips, seconds: e.seconds, when: Date.parse(e.published) || 0, label: e.published + " 올림", local: !!local[e.id], media: !!hasMedia[e.id] });
+        delete local[e.id];
       });
-      r[1].forEach(function (v) {
-        if (seen[v.id]) return;
-        videos.push({ id: v.id, title: v.title, clips: v.clips, seconds: v.seconds, when: v.addedAt, label: new Date(v.addedAt).toLocaleDateString() + " 가져옴", local: true });
+      Object.keys(local).forEach(function (id) {
+        var v = local[id];
+        videos.push({ id: v.id, title: v.title, clips: v.clips, seconds: v.seconds, when: v.addedAt, label: new Date(v.addedAt).toLocaleDateString() + " 가져옴", local: true, media: !!hasMedia[v.id] });
       });
       videos.sort(function (a, b) { return b.when - a.when; });
       return Promise.all(videos.map(function (v) { return ytcardsRecordingStore(recUrl(v.id)).count(); })).then(function (counts) {
@@ -1672,11 +1750,11 @@ function talkclipsReadPlan(text, maxFormat) {
           title.textContent = v.title;
           var meta = document.createElement("div");
           meta.className = "lib-meta";
-          meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " + v.label + (counts[k] ? " · 🎙 " + counts[k] : "");
+          meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " + v.label +
+            (v.media ? " · 영상 담김" : "") + (counts[k] ? " · 🎙 " + counts[k] : "");
           a.appendChild(title);
           a.appendChild(meta);
           li.appendChild(a);
-          // 올린 계획은 talkclips publish --remove로 내린다. 여기서는 가져온 것만 지운다
           if (v.local) {
             var del = document.createElement("button");
             del.className = "lib-del";
@@ -1701,7 +1779,7 @@ function talkclipsReadPlan(text, maxFormat) {
       navigator.storage.estimate(),
       navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false),
     ]).then(function (r) {
-      foot.textContent = "저장 공간 " + ((r[0].usage || 0) / 1e6).toFixed(1) + "MB 사용 (대부분 녹음)" +
+      foot.textContent = "저장 공간 " + ((r[0].usage || 0) / 1e6).toFixed(1) + "MB 사용 (가져온 영상·녹음)" +
         (r[1] ? " · 브라우저가 지우지 않도록 보호됨" : " · 저장 공간이 부족하면 브라우저가 지울 수 있음");
     });
   }
@@ -1713,12 +1791,20 @@ function talkclipsReadPlan(text, maxFormat) {
     files.forEach(function (f) {
       chain = chain.then(function () { return f.text(); }).then(function (text) {
         var plan = talkclipsReadPlan(text, MAX_FORMAT);
-        var v = {
-          id: plan.video_id, title: plan.title, plan: plan, clips: plan.clips.length,
-          seconds: plan.clips.reduce(function (a, c) { return a + c.duration; }, 0),
-          addedAt: Date.now(), openedAt: 0,
-        };
-        return run("readwrite", function (s) { return s.put(v); }).then(function () { done.push(v.title); });
+        var uri = talkclipsReadMedia(text);
+        text = null;  // 영상을 담은 파일은 수십~수백 MB: Blob으로 바꾸는 동안 원문을 붙잡지 않게
+        return (uri ? fetch(uri).then(function (res) { return res.blob(); }) : Promise.resolve(null)).then(function (blob) {
+          var v = {
+            id: plan.video_id, title: plan.title, plan: plan, clips: plan.clips.length,
+            seconds: plan.clips.reduce(function (a, c) { return a + c.duration; }, 0),
+            addedAt: Date.now(), openedAt: 0,
+          };
+          // 영상이 없는 파일(viewer.html·plan.json)로 다시 가져오면 계획만 바꾸고, 이미 보관한 영상은 둔다
+          return run(["plans", "media"], "readwrite", function (t) {
+            if (blob) t.objectStore("media").put(blob, v.id);
+            return t.objectStore("plans").put(v);
+          }).then(function () { done.push(v.title + (blob ? " (영상 " + (blob.size / 1e6).toFixed(1) + "MB)" : "")); });
+        });
       }).catch(function (e) {
         failed.push(f.name + " — " + e.message);
       });
@@ -1727,15 +1813,18 @@ function talkclipsReadPlan(text, maxFormat) {
       // 설치한 앱은 대개 허용된다. 허용되면 저장 공간이 부족해도 브라우저가 지우지 않는다
       if (done.length && navigator.storage && navigator.storage.persist) return navigator.storage.persist();
     }).then(function () {
-      msgEl.textContent = (done.length ? done.length + "개를 가져왔습니다" : "") +
+      msgEl.textContent = (done.length ? done.length + "개를 가져왔습니다: " + done.join(", ") : "") +
         (failed.length ? (done.length ? "\n" : "") + "가져오지 못함:\n" + failed.join("\n") : "");
       renderList();
     });
   }
 
   function deleteVideo(id, title) {
-    if (!confirm("‘" + title + "’ 계획과 녹음을 지울까요?")) return;
-    run("readwrite", function (s) { return s.delete(id); }).then(function () {
+    if (!confirm("‘" + title + "’의 가져온 계획·영상과 녹음을 지울까요?")) return;
+    run(["plans", "media"], "readwrite", function (t) {
+      t.objectStore("media").delete(id);
+      return t.objectStore("plans").delete(id);
+    }).then(function () {
       return ytcardsRecordingStore(recUrl(id)).clear();
     }).then(function () {
       msgEl.textContent = "‘" + title + "’을 지웠습니다";
