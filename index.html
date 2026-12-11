@@ -34,8 +34,9 @@
 .lib-foot { color: var(--muted); font-size: 0.75rem; margin-top: 14px; }
 </style>
 
-<!-- 화면 모양은 ytcards 학습 화면(src/ytcards/viewer/assets/template.html)을 따른다:
-     위에 붙은 영상, 문장마다 한 줄인 대본, 엄지가 닿는 아래쪽 컨트롤러 -->
+<!-- 색·칩·버튼 모양은 ytcards 학습 화면(src/ytcards/viewer/assets/template.html)을 따른다.
+     배치는 휴대폰 한 화면: 위 영상, 가운데 지금 문장 카드(좌우로 넘김), 아래 컨트롤러.
+     페이지 자체는 스크롤하지 않는다 (스크롤하면 휴대폰 주소창이 나왔다 들어갔다 하며 화면이 출렁인다) -->
 <style>
 :root {
   --bg: #fbfaf7;
@@ -48,6 +49,7 @@
   --active-bg: #d9e6ff;
   --bad: #d64545;
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.14);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -61,6 +63,7 @@
     --active-bg: #233455;
     --bad: #f07070;
     --shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 6px 24px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -70,181 +73,206 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
-  padding-bottom: calc(var(--player-h, 150px) + 24px);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
 }
+/* 클립 화면이 열려 있는 동안: 페이지를 화면 높이에 고정하고 스크롤하지 않는다 */
+html.tc-fixed, html.tc-fixed body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 button { font: inherit; color: inherit; }
 a { color: var(--accent); }
 
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+/* ---- 한 화면 배치: 위에서부터 제목 줄, 영상, 안내, 문장 카드(남는 높이 전부), 컨트롤러 ---- */
+#study {
+  height: 100vh; max-width: 820px; margin: 0 auto;
+  display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: "top" "video" "notice" "cards" "ctl";
+  padding: env(safe-area-inset-top) 0 0;
+}
+@supports (height: 100dvh) { #study { height: 100dvh; } }
 
-/* ---- 제목: 한 줄만 보이고, 누르면 영상 정보와 가끔 쓰는 설정이 펼쳐진다 ---- */
-.top { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
-.info { flex: 1; min-width: 0; }
-.back { flex: none; color: var(--accent); text-decoration: none; font-size: 0.95rem; line-height: 1.4; padding-right: 2px; }
+/* ---- 제목 줄 (한 줄). ⓘ를 누르면 영상 정보·설정이 아래로 겹쳐 펼쳐진다 ---- */
+.top { grid-area: top; position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-width: 0; }
+.back { flex: none; color: var(--accent); text-decoration: none; font-size: 0.9rem; }
 .back[hidden] { display: none; }
+.info { flex: 1; min-width: 0; }
 .info summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
 .info summary::-webkit-details-marker { display: none; }
 .info summary::after { content: "ⓘ"; color: var(--muted); font-size: 0.85rem; flex: none; }
-h1 { font-size: 1rem; line-height: 1.4; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.info[open] h1 { white-space: normal; }
-.meta { color: var(--muted); font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
-.info-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 2px; }
+h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info-body {
+  position: absolute; left: 8px; right: 8px; top: 100%; z-index: 40;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
+  padding: 10px 12px; max-height: 60vh; overflow-y: auto;
+}
+.meta { color: var(--muted); font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.info-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 2px; }
 .info-tools a { font-size: 0.8rem; }
 .linkish { border: 0; background: none; padding: 0; color: var(--muted); font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
 .linkish:disabled { opacity: 0.4; cursor: default; }
-.diag { color: var(--muted); font-size: 0.75rem; margin: 4px 0 0; }
+.diag { color: var(--muted); font-size: 0.75rem; margin: 6px 0 0; }
+.list-btn {
+  flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+  padding: 3px 10px; font-size: 0.8rem; cursor: pointer;
+}
 
 .chip {
   flex: none;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.8rem;
+  padding: 3px 9px;
+  font-size: 0.78rem;
   cursor: pointer;
 }
 .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 
-/* ---- 영상: 대본을 스크롤해도 위쪽에 붙어 있다. YouTube 임베드라 16:9 칸에 넣는다 ---- */
-.video-box {
-  position: sticky; top: 0; z-index: 20;
-  background: var(--bg);
-  margin: 0 -16px; padding: 8px 16px 6px;
-  display: flex; flex-direction: column; align-items: center;
-}
+/* ---- 영상: 폭을 다 쓰되 화면 높이의 34%를 넘지 않게 ---- */
+.video-box { grid-area: video; display: flex; justify-content: center; padding: 0 12px; }
 .video-frame {
-  width: min(100%, calc(30vh * 16 / 9)); aspect-ratio: 16 / 9;
-  border-radius: 8px; overflow: hidden; background: #000;
+  width: min(100%, calc(34vh * 16 / 9)); aspect-ratio: 16 / 9;
+  border-radius: 10px; overflow: hidden; background: #000;
 }
-@media (min-width: 900px) and (min-height: 501px) { .video-frame { width: min(100%, calc(38vh * 16 / 9)); } }
+@supports (height: 100dvh) { .video-frame { width: min(100%, calc(34dvh * 16 / 9)); } }
 .video-frame iframe, #yt { width: 100%; height: 100%; display: block; border: 0; }
-/* 자막: 플레이어를 가리지 않게 영상 아래에 (YouTube API 정책). 두 줄 자리를 잡아 두어 대본이 들썩이지 않는다 */
-/* 영어 자막 줄과 한국어 번역을 붙여 두고, 묶음 전체의 높이를 미리 잡아 대본이 들썩이지 않게 한다 */
-.captions { width: 100%; max-width: 760px; margin: 6px auto 0; min-height: 3.2rem; text-align: center; }
-.show-ko:not(.no-ko) .captions { min-height: 5.6rem; }
-body:not(.show-caption) .captions { display: none; }
-.caption { font-size: 1.02rem; line-height: 1.55; }
-/* 한국어 자막: 지금 문장의 번역 (자막 줄은 42자로 끊긴 것이라, 번역은 문장 단위로 보여 준다) */
-.caption-ko { margin-top: 2px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
-.notice { padding: 8px 12px; border-radius: 8px; background: var(--mark); margin: 8px 0; font-size: 0.9rem; }
+.notice { grid-area: notice; margin: 6px 12px 0; padding: 6px 10px; border-radius: 8px; background: var(--mark); font-size: 0.82rem; }
 .notice:empty { display: none; }
 
-/* ---- 대본: 클립마다 제목·요약, 그 아래 문장마다 한 줄 ---- */
-.page { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 0 16px; }
-@media (min-width: 900px) and (min-height: 501px) { .page { grid-template-columns: minmax(0, 760px); justify-content: center; } }
-.clip { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
-.clip-head { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+/* ---- 문장 카드: 지금 문장 하나를 크게. 좌우로 밀면(손가락·마우스) 이전·다음 문장 (양옆 카드가 살짝 보인다).
+   카드는 한 줄 트랙에 늘어놓고 트랙을 transform으로 옮긴다. 세로 손짓은 브라우저에 맡겨 긴 문장을 카드 안에서 스크롤한다 ---- */
+.cards {
+  grid-area: cards; position: relative; min-height: 0; min-width: 0;
+  overflow: hidden; overflow: clip;  /* clip: 포커스 이동 등으로 상자가 옆으로 스크롤되지 않게 (트랙 위치는 transform만) */
+  --side: 7%; padding: 10px 0;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.track { display: flex; gap: 8px; height: 100%; will-change: transform; }
+.track.anim { transition: transform 0.25s ease-out; }
+.card {
+  flex: 0 0 calc(100% - 2 * var(--side)); min-height: 0;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px 16px 14px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+  opacity: 0.55;
+}
+.card.active { opacity: 1; border-color: var(--accent); box-shadow: var(--shadow); }
+.card-head { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.75rem; min-width: 0; }
 .rank {
-  flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  flex: none; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
   display: inline-grid; place-items: center;
-  border: 1px solid var(--line); background: var(--surface);
-  font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--active-bg); color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.clip.current .rank { background: var(--accent); border-color: var(--accent); color: #fff; }
-.clip-head h2 { font-size: 1.05rem; line-height: 1.45; margin: 0; flex: 1; min-width: 0; }
-.clip-head:hover h2 { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.dur { flex: none; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.summary { margin: 4px 0 0 30px; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
-body:not(.show-summary) .summary { display: none; }
-.why { margin: 4px 0 0 30px; font-size: 0.8rem; color: var(--muted); }
-.why summary { cursor: pointer; width: max-content; }
-.why dl { margin: 4px 0 0; }
-.why dt { font-weight: 600; margin-top: 4px; }
-.why dd { margin: 0; }
-.sents { margin: 8px 0 0 30px; }
-/* 위쪽에 붙어 있는 영상과 아래 컨트롤러에 가리지 않게 (--video-h, --player-h는 syncHeights가 채움) */
-.sent {
-  display: block; margin-top: 4px; padding: 1px 0; border-radius: 3px;
-  font-size: 1.05rem; line-height: 1.75; cursor: pointer; transition: background 0.15s;
-  scroll-margin: calc(var(--video-h, 0px) + 40px) 0 calc(var(--player-h, 150px) + 40px);
-}
-.sent:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.sent.active { background: var(--active-bg); box-shadow: 0 0 0 2px var(--active-bg); }
-.sent.has-rec::after { content: "🎙"; font-size: 0.7em; margin-left: 2px; opacity: 0.55; }
-/* 번역: 문장마다 아래 줄에 (`번역`으로 켜고 끔) */
-.ko-line { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 2px; cursor: pointer; }
-body:not(.show-ko) .ko-line, body:not(.show-ko) .caption-ko, .no-ko .ko-line, .no-ko .caption-ko, .no-ko [data-pref="ko"] { display: none; }
+.card-clip { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-pos { flex: none; font-variant-numeric: tabular-nums; }
+.card.has-rec .card-pos::after { content: " 🎙"; }
+/* 긴 문장은 카드 안에서만 스크롤 (페이지는 움직이지 않는다) */
+.card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 10px; }
+.card-en { font-size: 1.22rem; line-height: 1.5; font-weight: 500; margin: 0; }
+.card-ko { font-size: 0.95rem; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
+body:not(.show-ko) .card-ko, .no-ko .card-ko, .no-ko [data-pref="ko"] { display: none; }
+.card .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
 
-/* ---- 컨트롤러: 한 손 조작용 (자주 쓰는 동작을 엄지가 닿는 아래쪽에 크게) ---- */
+/* ---- 컨트롤러: 설정 칩 한 줄 + 버튼 한 줄 (말하기 · 재생 · 비교).
+   문장 넘기기는 카드 밀기가 맡고, 재생은 카드 누르기로도 된다. 그래서 가장 자주 누르는(누른 채로 있는) 말하기를
+   가장 크게, 엄지 쪽에 둔다. 기본은 왼손 배치(말하기가 왼쪽), ⓘ의 '왼손 배치'를 끄면 좌우가 바뀐다 ---- */
 .player {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+  grid-area: ctl; position: relative;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding: 0 10px calc(6px + env(safe-area-inset-bottom));
   user-select: none; -webkit-user-select: none;
 }
-.player .wrap { max-width: 520px; position: relative; }
-.progress { height: 3px; background: var(--line); }
+.progress { height: 3px; margin: 0 -10px; background: var(--line); }
 .progress > div { height: 100%; width: 0; background: var(--accent); }
-.ctl-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-.pos { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 0.85rem; white-space: nowrap; }
-.time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; margin-right: auto; white-space: nowrap; }
+.ctl-row { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.ctl-row .chip { padding: 2px 8px; font-size: 0.74rem; }
+.pos { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.72rem; white-space: nowrap; }
+.hand-left .pos { order: 9; margin-left: auto; }
+body:not(.hand-left) .pos { margin-right: auto; }
 .pad {
   border: 1px solid var(--line); background: var(--bg);
-  border-radius: 14px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 0.95rem; touch-action: manipulation;
+  border-radius: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 0.9rem; touch-action: manipulation;
 }
-.pad svg { width: 26px; height: 26px; fill: currentColor; }
-.pad.play { background: var(--accent); border-color: var(--accent); color: #fff; }
-.pad.play svg { width: 32px; height: 32px; }
-.pad.small { flex-direction: column; gap: 0; font-size: 0.7rem; color: var(--muted); }
-.pad.small svg { width: 20px; height: 20px; color: var(--text); }
+.pad svg { width: 22px; height: 22px; fill: currentColor; }
+.pad.play svg { width: 26px; height: 26px; }
 .pad:disabled { opacity: 0.4; cursor: default; }
 /* 누르는 동안 녹음: 길게 눌러도 텍스트 선택·메뉴가 뜨지 않게 */
-.pad.rec { -webkit-touch-callout: none; touch-action: none; }
+.pad.rec { -webkit-touch-callout: none; touch-action: none; white-space: nowrap; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; }
 .pad.rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-/* ytcards 컨트롤러와 같은 자리: 왼쪽 열은 이전 문장(위)·다음 문장(아래), 가운데 위는 재생, 아래는 말하기·비교.
-   오른쪽 열은 이전 클립(위)·다음 클립(아래) */
+#play { grid-area: play; } #rec-btn { grid-area: rec; } #cmp-btn { grid-area: cmp; }
 .ctl-pads {
-  display: grid; gap: 6px; margin-top: 6px;
-  grid-template-columns: 56px minmax(0, 1fr) 72px 56px;
-  grid-template-rows: 48px 48px;
-  grid-template-areas: "prev play play cprev" "next rec cmp cnext";
+  display: grid; gap: 6px; margin-top: 5px; grid-template-rows: 46px;
+  /* 오른손: 비교 · 재생 · 말하기 (말하기가 오른쪽) */
+  grid-template-columns: 58px 58px minmax(0, 1fr);
+  grid-template-areas: "cmp play rec";
 }
-#prev { grid-area: prev; }
-#next { grid-area: next; }
-#play { grid-area: play; }
-#rec-btn { grid-area: rec; }
-#cmp-btn { grid-area: cmp; }
-#cprev { grid-area: cprev; }
-#cnext { grid-area: cnext; }
+/* 왼손: 말하기 · 재생 · 비교 (말하기가 왼쪽) */
+.hand-left .ctl-pads {
+  grid-template-columns: minmax(0, 1fr) 58px 58px;
+  grid-template-areas: "rec play cmp";
+}
 .toast {
   position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
-  margin-bottom: 8px; max-width: calc(100% - 32px);
+  margin-bottom: 8px; max-width: calc(100% - 32px); z-index: 30;
   background: var(--text); color: var(--bg);
   border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; box-shadow: var(--shadow);
 }
 .toast:empty { display: none; }
-.keys { color: var(--muted); font-size: 0.75rem; text-align: center; margin: 6px 0 0; }
-@media (hover: none) { .keys { display: none; } }
 
-/* ---- 가로 화면 (가로로 돌린 휴대폰): 영상은 왼쪽에 화면 높이 가득, 대본과 컨트롤러는 오른쪽에.
-   --left-w(영상 칸 폭)는 syncHeights가 채운다 ---- */
+/* ---- 클립 목록 시트: ☰로 열고, 클립을 누르면 그 클립을 재생하고 닫힌다 ---- */
+.sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0, 0, 0, 0.35); }
+.sheet[hidden] { display: none; }
+.sheet-panel {
+  background: var(--bg); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lg);
+  max-height: 78vh; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 14px calc(14px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 820px; margin: 0 auto;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--bg); padding: 6px 0; }
+.sheet-head b { font-size: 0.95rem; }
+.sheet-close { border: 0; background: none; font-size: 1.2rem; color: var(--muted); cursor: pointer; padding: 2px 6px; }
+.clip-item { padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.clip-item .row { display: flex; align-items: baseline; gap: 8px; }
+.clip-item h2 { font-size: 0.98rem; line-height: 1.4; margin: 0; flex: 1; min-width: 0; }
+.clip-item.current h2 { color: var(--accent); }
+.clip-item.current .rank { background: var(--accent); color: #fff; }
+.dur { flex: none; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.summary { margin: 4px 0 0 28px; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+body:not(.show-summary) .summary { display: none; }
+.why { margin: 4px 0 0 28px; font-size: 0.78rem; color: var(--muted); }
+.why summary { cursor: pointer; width: max-content; }
+.why dl { margin: 4px 0 0; }
+.why dt { font-weight: 600; margin-top: 4px; }
+.why dd { margin: 0; }
+
+/* ---- 넓은 화면(PC): 문장 카드를 조금 더 크게 ---- */
+@media (min-width: 700px) and (min-height: 600px) {
+  .card-en { font-size: 1.4rem; }
+  .card-ko { font-size: 1.02rem; }
+  .cards { --side: 10%; padding: 12px 0; }
+  .player { border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; }
+}
+
+/* ---- 가로 화면 (가로로 돌린 휴대폰): 왼쪽 영상, 오른쪽에 제목·카드·컨트롤러 ---- */
 @media (orientation: landscape) and (max-height: 500px) {
-  .video-box {
-    position: fixed; left: 0; top: 0; bottom: 0; z-index: 35; width: 55vw;
-    margin: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
-    justify-content: center;
+  #study {
+    max-width: none;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "video top" "video notice" "video cards" "video ctl";
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
-  .video-frame { width: min(100%, calc((100vh - 90px) * 16 / 9)); }
-  #study { margin-left: var(--left-w, 0px); max-width: none; }
-  .player { left: var(--left-w, 0px); }
-  .player .wrap { max-width: none; padding: 0 12px; }
-  .ctl-pads {
-    grid-template-columns: 44px 44px minmax(0, 1.3fr) minmax(0, 1fr) 60px 44px 44px;
-    grid-template-rows: 44px;
-    grid-template-areas: "prev next play rec cmp cprev cnext";
-  }
-  .pad.rec { font-size: 0.85rem; white-space: nowrap; overflow: hidden; }
-  .pad.small span { display: none; }
-  .ctl-pads {
-  }
+  .video-box { align-items: center; padding: 8px; }
+  .video-frame { width: min(100%, calc((100vh - 16px) * 16 / 9)); }
+  .cards { --side: 6%; padding: 6px 0; }
+  .card { padding: 8px 12px 10px; }
+  .card-en { font-size: 1.05rem; }
+  .card-ko { font-size: 0.88rem; margin-top: 4px; }
+  .ctl-pads { grid-template-rows: 40px; }
 }
 </style>
 </head>
-<body class="show-caption show-summary">
+<body class="show-summary">
 <section id="library" aria-label="영상 목록">
   <div class="lib-head">
     <h1>talkclips</h1>
@@ -261,71 +289,58 @@ body:not(.show-ko) .ko-line, body:not(.show-ko) .caption-ko, .no-ko .ko-line, .n
   <p class="lib-foot" id="lib-foot"></p>
 </section>
 
-<div class="wrap" id="study">
+<div id="study">
   <div class="top">
     <!-- 웹앱에서만 보이는 영상 목록으로 돌아가기 -->
     <a class="back" id="back" href="./" hidden aria-label="영상 목록">‹ 목록</a>
     <details class="info">
       <summary><h1 id="title"></h1></summary>
-      <div class="meta" id="meta"></div>
-      <!-- 가끔 바꾸는 보기 설정 (자주 쓰는 것은 아래 컨트롤러에) -->
-      <div class="info-tools" role="group" aria-label="보기 설정">
-        <button class="chip" data-pref="caption" title="영상 아래 자막">자막</button>
-        <button class="chip" data-pref="summary" title="클립 요약">요약</button>
-        <button class="chip" data-pref="follow" title="재생 중인 문장을 따라 스크롤">자동 스크롤</button>
-        <a id="orig" target="_blank" rel="noopener">원본에서 보기 ↗</a>
-        <button class="linkish" id="rec-del" disabled>지금 문장 녹음 지우기</button>
-        <button class="linkish" id="rec-clear">이 영상 녹음 모두 지우기</button>
+      <div class="info-body">
+        <div class="meta" id="meta"></div>
+        <!-- 가끔 바꾸는 설정 (자주 쓰는 것은 아래 컨트롤러에) -->
+        <div class="info-tools" role="group" aria-label="보기 설정">
+          <button class="chip" data-pref="summary" title="클립 목록에 요약 보이기">요약</button>
+          <button class="chip" data-pref="left" title="말하기 버튼을 왼쪽에">왼손 배치</button>
+          <a id="orig" target="_blank" rel="noopener">원본에서 보기 ↗</a>
+          <button class="linkish" id="rec-del" disabled>지금 문장 녹음 지우기</button>
+          <button class="linkish" id="rec-clear">이 영상 녹음 모두 지우기</button>
+        </div>
+        <p class="diag" id="diag"></p>
       </div>
-      <p class="diag" id="diag"></p>
     </details>
+    <button class="list-btn" id="list-btn" title="클립 목록">☰ 클립</button>
   </div>
   <div class="video-box" id="video-box">
     <div class="video-frame"><div id="yt"></div></div>
-    <div class="captions">
-      <div class="caption" id="caption" aria-live="polite"></div>
-      <div class="caption-ko" id="caption-ko" aria-live="polite"></div>
-    </div>
   </div>
   <div class="notice" id="notice"></div>
-  <div class="page">
-    <main id="script"></main>
-  </div>
-</div>
+  <div class="cards" id="cards" aria-live="polite"><div class="track" id="track"></div></div>
 
-<div class="player" id="controller">
-  <div class="progress" aria-hidden="true"><div id="progress"></div></div>
-  <div class="wrap">
+  <div class="player" id="controller">
+    <div class="progress" aria-hidden="true"><div id="progress"></div></div>
     <div class="toast" id="toast" aria-live="polite"></div>
     <div class="ctl-row">
       <span class="pos" id="pos"></span>
-      <span class="time" id="time"></span>
       <button class="chip" id="mode-btn" title="재생 방식 (R)"></button>
       <button class="chip" id="rate-btn" title="재생 속도 (S)"></button>
       <button class="chip" data-pref="ko" title="한국어 번역 (T)">번역</button>
     </div>
     <div class="ctl-pads">
-      <button class="pad" id="prev" aria-label="이전 문장" title="이전 문장 (↑)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v2H5zM12 9l7.5 10h-15z"/></svg>
-      </button>
-      <button class="pad play" id="play" aria-label="재생">
+      <button class="pad play" id="play" aria-label="재생" title="재생/멈춤 (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15L19.5 12z"/></svg>
-      </button>
-      <button class="pad" id="next" aria-label="다음 문장" title="다음 문장 (↓)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14v2H5zM12 15L4.5 5h15z"/></svg>
       </button>
       <button class="pad rec" id="rec-btn" aria-pressed="false" title="누르는 동안 녹음 (V)">🎙 말하기</button>
       <button class="pad" id="cmp-btn" disabled title="원본 → 내 녹음 (C)">비교</button>
-      <button class="pad small" id="cprev" aria-label="이전 클립" title="이전 클립 (←)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg><span>클립</span>
-      </button>
-      <button class="pad small" id="cnext" aria-label="다음 클립" title="다음 클립 (→)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg><span>클립</span>
-      </button>
     </div>
-    <p class="keys">Space 재생/멈춤 · ↑/↓ 이전/다음 문장 (문장 중간이면 ↑는 그 문장 처음으로) · ←/→ 이전/다음 클립 · R 재생 방식 · S 속도 · T 번역 · V 누르는 동안 녹음 · C 비교 · 영상에서 직접 옮기면 클립 재생을 멈추고 자유롭게 봅니다</p>
   </div>
 </div>
+
+<section class="sheet" id="sheet" hidden aria-label="클립 목록">
+  <div class="sheet-panel">
+    <div class="sheet-head"><b id="sheet-title">클립</b><button class="sheet-close" id="sheet-close" aria-label="닫기">✕</button></div>
+    <div id="clip-list"></div>
+  </div>
+</section>
 <audio id="rec-audio"></audio>
 
 <!-- 클립 계획 (plan.json과 같은 내용). 웹앱이 이 자리를 읽어 가져온다 (plan_page.js) -->
@@ -857,7 +872,10 @@ const NEXT_GAP_MS = 700;      // 이어 보기에서 클립 사이 쉬는 시간
 const DRIFT_SECONDS = 1.5;    // 클립 범위에서 이만큼 벗어나면 사용자가 직접 옮긴 것으로 본다
 const SEEK_SETTLE_MS = 3000;  // seekTo 뒤 getCurrentTime이 새 위치를 돌려줄 때까지 기다리는 최대 시간
 const TAIL = 0.15;            // 재생 목록(queue.js)의 문장 끝 여유. 클립 끝에서 멈추게 마지막 문장 끝에서 미리 뺀다
-const RESTART_SECONDS = 1.5;  // ↑: 문장을 이만큼 넘게 들었으면 이전 문장 대신 그 문장 처음으로
+const RESTART_SECONDS = 1.5;  // 이전 문장: 문장을 이만큼 넘게 들었으면 이전 문장 대신 그 문장 처음으로
+const SWIPE_START_PX = 10;    // 이만큼 가로로 움직이면 카드 밀기로 본다 (세로가 먼저면 카드 안 스크롤)
+const SWIPE_RATIO = 0.18;     // 카드 폭의 이만큼 넘게 밀거나
+const FLICK_PX_PER_MS = 0.45; // 이만큼 빠르게 튕기면 이웃 카드로 넘긴다
 // [뷰어 재생 방식, 이름, 재생 목록의 재생 방식]
 const MODES = [
   ["one", "한 문장", "one"],
@@ -876,7 +894,7 @@ const clips = PLAN.clips;
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const store = { get: (k) => localStorage.getItem(`talkclips:${k}`), set: (k, v) => localStorage.setItem(`talkclips:${k}`, v) };
 
-// 클립마다 재생 목록이 쓰는 문장 [{start, end, text, ko}]. 문장 정보가 없는 예전 계획이면 자막 줄로 대신한다
+// 클립마다 재생 목록이 쓰는 문장 [{start, end, text, ko, id}]. 문장 정보가 없는 예전 계획이면 자막 줄로 대신한다
 const S = clips.map((c) => {
   // id: 녹음 저장 키. 예전 계획(문장 id 없음)은 시작 시각으로 대신한다
   const ss = (c.sentences || c.cues).map(([start, end, text, ko, id]) => ({ start, end, text, ko: ko || "", id: id ?? `t${Math.round(start * 10)}` }));
@@ -894,20 +912,24 @@ let current = null;   // 지금 클립 번호 (null이면 자유 재생: 영상�
 let mode = MODES.some((m) => m[0] === store.get("playmode")) ? store.get("playmode") : "clip";
 let rate = RATES.includes(+store.get("rate")) ? +store.get("rate") : 1;
 const hasKo = S.some((ss) => ss.some((s) => s.ko));  // 번역 없이 만든 계획이면 번역 표시를 숨긴다
-// 보기 설정 (켜고 끄는 것): 영상 아래 자막, 한국어 번역, 클립 요약, 재생 중인 문장 따라 스크롤
-const prefs = { caption: true, ko: true, summary: true, follow: true, ...JSON.parse(store.get("prefs") || "{}") };
+// 켜고 끄는 설정: 한국어 번역, 클립 목록의 요약, 왼손 배치(컨트롤러 버튼 순서)
+const prefs = { ko: true, summary: true, left: true, ...JSON.parse(store.get("prefs") || "{}") };
 let nextTimer = null;
-let shownSentence = "";  // 강조 중인 문장 "클립:문장"
-const sentEls = [];      // sentEls[클립][문장]
-// 녹음은 모든 클립의 문장을 이어 붙인 순번으로 다룬다: flat[순번] = {i: 클립, k: 문장, id, start, end}
+let shownSentence = "";  // 지금 문장 "클립:문장"
+// 모든 클립의 문장을 이어 붙인 순번: flat[순번] = {i: 클립, k: 문장, id, start, end}. 카드와 녹음이 이 순번을 쓴다
 const flat = [];
 const flatIndex = S.map((ss, i) => ss.map((s, k) => flat.push({ i, k, id: s.id, start: s.start, end: s.end }) - 1));
+const cardEls = [];      // cardEls[순번]
+let shownCard = 0;       // 가운데 놓인 카드 순번
 let recording = null;
 // 클립 끝에서 멈춘 기록 (오차 측정용): {clip, end, at}
 window.__stops = [];
-window.__state = () => ({ ready, current, mode, rate, sentence: shownSentence, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording() });
+window.__state = () => ({ ready, current, mode, rate, sentence: shownSentence, card: shownCard, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording() });
 // 브라우저 확인(tests/browser)용
-window.__tc = { plan: PLAN, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r), syncHeights: () => syncHeights() };
+window.__tc = {
+  plan: PLAN, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r),
+  playClip: (i) => playClip(i), playSentence: (i, k) => playSentence(i, k),
+};
 
 // YouTube 플레이어를 재생 목록이 아는 모양(currentTime, paused, playbackRate, play, pause)으로 감싼다.
 // - seekTo 직후 getCurrentTime은 잠깐 예전 위치를 돌려준다: 새 위치에 닿을 때까지 옮긴 위치를 대신 돌려준다
@@ -948,6 +970,7 @@ function init() {
     document.body.textContent = "이 뷰어가 읽을 수 없는 계획 파일입니다.";
     return;
   }
+  document.documentElement.classList.add("tc-fixed");
   document.title = `${PLAN.title} · 클립 ${clips.length}개`;
   $("title").textContent = PLAN.title;
   const yt = el("a", "", "YouTube");
@@ -956,55 +979,30 @@ function init() {
   $("meta").append(el("span", "", `클립 ${clips.length}개 · ${fmt(total)}`), el("span", "", `원본 ${fmt(PLAN.duration)}`),
     el("span", "", `자막 출처 ${PLAN.transcript_source}`), yt);
 
-  const script = $("script");
-  clips.forEach((c, i) => {
-    const sec = el("section", "clip");
-    sec.dataset.i = i;
-    const head = el("div", "clip-head");
-    head.append(el("span", "rank", c.rank), el("h2", "", c.title_ko || c.title),
-      el("span", "dur", `${Math.round(c.duration)}초 · ${fmt(c.start)}`));
-    head.addEventListener("click", () => playClip(i));
-    const why = el("details", "why");
-    why.innerHTML = "<summary>원제·고른 이유</summary><dl><dt>원제</dt><dd></dd><dt>핵심 문장</dt><dd></dd><dt>고른 이유</dt><dd></dd></dl>";
-    const dd = why.querySelectorAll("dd");
-    dd[0].textContent = c.title; dd[1].textContent = c.hook; dd[2].textContent = c.reason;
-    const sents = el("div", "sents");
-    sentEls[i] = S[i].map((s, k) => {
-      const e = el("span", "sent", s.text);
-      e.dataset.k = k;
-      e.addEventListener("click", () => playSentence(i, k));
-      sents.append(e);
-      if (s.ko) {
-        const ko = el("span", "ko-line", s.ko);
-        ko.addEventListener("click", () => playSentence(i, k));
-        sents.append(ko);
-      }
-      return e;
-    });
-    sec.append(head, el("p", "summary", c.summary_ko || ""), why, sents);
-    script.append(sec);
-  });
+  buildCards();
+  buildClipList();
 
   $("play").onclick = togglePlay;
-  $("prev").onclick = () => stepSentence(-1);
-  $("next").onclick = () => stepSentence(1);
-  $("cprev").onclick = () => step(-1);
-  $("cnext").onclick = () => step(1);
   $("mode-btn").onclick = cycleMode;
   $("rate-btn").onclick = cycleRate;
+  $("list-btn").onclick = openSheet;
+  $("sheet-close").onclick = closeSheet;
+  $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
   document.querySelectorAll("[data-pref]").forEach((b) => { b.onclick = () => togglePref(b.dataset.pref); });
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.key === "v" || e.key === "V") && !e.repeat) { recording.holdStart(); return; }
     if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-    else if (e.key === "ArrowLeft") step(-1);
-    else if (e.key === "ArrowRight") step(1);
-    else if (e.key === "ArrowUp") { e.preventDefault(); stepSentence(-1); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); stepSentence(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepSentence(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepSentence(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
     else if (e.key === "r" || e.key === "R") cycleMode();
     else if (e.key === "s" || e.key === "S") cycleRate();
     else if (e.key === "c" || e.key === "C") recording.compare();
     else if (e.key === "t" || e.key === "T") togglePref("ko");
+    else if (e.key === "l" || e.key === "L") ($("sheet").hidden ? openSheet : closeSheet)();
+    else if (e.key === "Escape") closeSheet();
   });
   document.addEventListener("keyup", (e) => { if (e.key === "v" || e.key === "V") recording.holdEnd(); });
   // 마우스로 누른 버튼에 포커스가 남으면 Space가 그 버튼을 다시 눌러 단축키와 겹친다
@@ -1015,7 +1013,8 @@ function init() {
   applyPrefs();
   updateOrigLink();
   renderPos();
-  window.addEventListener("resize", syncHeights);
+  // 창 크기·화면 방향이 바뀌면 카드 폭이 바뀌므로 지금 카드를 다시 가운데로
+  window.addEventListener("resize", () => placeTrack(0, false));
 
   if (location.protocol === "file:") {
     notice("파일로 열면 YouTube 임베드가 재생되지 않습니다 (오류 153). <code>talkclips view</code>로 여세요.");
@@ -1037,10 +1036,9 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => {
         media = wrapPlayer(player);
         ready = true;
-        // 아래 자막과 겹치지 않게 YouTube 자체 자막을 끈다 (문서에 없는 API라 없으면 그냥 둔다)
+        // YouTube 자체 자막은 끈다: 문장 카드가 자막이다 (문서에 없는 API라 없으면 그냥 둔다)
         try { player.unloadModule?.("captions"); } catch (e) {}
         setInterval(tick, TICK_MS);
-        syncHeights();
       },
       onStateChange: (e) => {
         media?.stateChanged(e.data);
@@ -1056,22 +1054,154 @@ window.onYouTubeIframeAPIReady = () => {
 
 function notice(html) { $("notice").innerHTML = html; }
 
-// 영상 칸·컨트롤러 높이를 CSS에 알려 준다 (문장이 그 뒤에 가리지 않게 스크롤 여백을 잡는다)
-function syncHeights() {
-  const st = document.body.style, box = $("video-box");
-  const side = getComputedStyle(box).position === "fixed";  // 가로 화면: 영상이 왼쪽 칸에 고정
-  st.setProperty("--player-h", $("controller").offsetHeight + "px");
-  st.setProperty("--video-h", side ? "0px" : box.offsetHeight + "px");
-  st.setProperty("--left-w", side ? box.offsetWidth + "px" : "0px");
+// ---- 문장 카드 ----
+function buildCards() {
+  const track = $("track");
+  flat.forEach((f, n) => {
+    const c = clips[f.i], s = S[f.i][f.k];
+    const card = el("article", "card");
+    card.dataset.i = f.i;
+    card.dataset.k = f.k;
+    const head = el("div", "card-head");
+    head.append(el("span", "rank", c.rank), el("span", "card-clip", c.title_ko || c.title),
+      el("span", "card-pos", `${f.k + 1}/${S[f.i].length}`));
+    const body = el("div", "card-body");
+    body.append(el("p", "card-en", s.text));
+    if (s.ko) body.append(el("p", "card-ko", s.ko));
+    card.append(head, body, el("div", "bar"));
+    // 지금 카드를 누르면 재생/멈춤, 옆 카드를 누르면 그 문장부터 (밀고 난 뒤의 click은 무시)
+    card.addEventListener("click", () => {
+      if (dragged) return;
+      if (n === shownCard && current === f.i) togglePlay();
+      else goCard(n);
+    });
+    track.append(card);
+    cardEls.push(card);
+  });
+  setupSwipe();
 }
 
+// 카드를 좌우로 밀기. 놓을 때 충분히 밀었거나 빠르게 튕겼으면 이웃 카드로, 아니면 제자리로.
+// 손가락은 touch 이벤트로 받는다: Chrome은 손가락을 움직이기 시작하면 pointer 이벤트를 취소(pointercancel)하기도 한다.
+// 마우스(PC)는 pointer 이벤트로 받는다
+let dragged = false;
+function setupSwipe() {
+  const box = $("cards");
+  let g = null;  // {x, y, t, dx, on, pid: 마우스 pointerId}
+  const start = (x, y, pid) => { g = { x, y, t: performance.now(), dx: 0, on: false, pid }; dragged = false; };
+  // 움직임을 반영하고, 카드 밀기로 정해졌으면 true
+  const move = (x, y) => {
+    if (!g) return false;
+    const dx = x - g.x, dy = y - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > SWIPE_START_PX && Math.abs(dy) > Math.abs(dx)) { g = null; return false; }  // 세로: 카드 안 스크롤
+      if (Math.abs(dx) < SWIPE_START_PX) return false;
+      g.on = true;
+      // 마우스는 끌기가 시작된 뒤에만 붙잡는다 (처음부터 붙잡으면 카드를 누른 click이 상자로 가 버린다)
+      if (g.pid !== undefined) box.setPointerCapture(g.pid);
+    }
+    // 처음·마지막 카드 바깥으로는 덜 끌려가게
+    const edge = (dx > 0 && shownCard === 0) || (dx < 0 && shownCard === cardEls.length - 1);
+    g.dx = edge ? dx / 3 : dx;
+    placeTrack(g.dx, false);
+    return true;
+  };
+  const end = (cancel) => {
+    const was = g;
+    g = null;
+    if (!was || !was.on) return;
+    dragged = true;
+    setTimeout(() => { dragged = false; }, 0);  // 이어서 오는 click 하나만 무시
+    const w = cardEls[0].offsetWidth, dist = Math.abs(was.dx);
+    const fast = dist / Math.max(1, performance.now() - was.t) > FLICK_PX_PER_MS;
+    const d = !cancel && (dist > w * SWIPE_RATIO || (fast && dist > 20)) ? -Math.sign(was.dx) : 0;
+    const n = Math.max(0, Math.min(cardEls.length - 1, shownCard + d));
+    if (n === shownCard) placeTrack(0, true);
+    else goCard(n);
+  };
+
+  box.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY);
+    else end(true);  // 두 손가락: 확대 등은 브라우저에
+  }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    if (g && e.touches.length === 1 && move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  box.addEventListener("touchend", () => end(false));
+  box.addEventListener("touchcancel", () => end(true));
+
+  box.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button > 0) return;
+    start(e.clientX, e.clientY, e.pointerId);
+  });
+  box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientX, e.clientY); });
+  box.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(false); });
+  box.addEventListener("pointercancel", (e) => { if (e.pointerType === "mouse") end(true); });
+  // overflow: clip을 모르는 브라우저에서 포커스 이동이 상자를 옆으로 스크롤해도 되돌린다
+  box.addEventListener("scroll", () => { box.scrollLeft = 0; });
+}
+
+// 트랙을 옮겨 지금 카드를 가운데에 놓는다 (dx: 손가락을 따라 더 옮길 만큼)
+function placeTrack(dx, smooth) {
+  const box = $("cards"), track = $("track"), card = cardEls[shownCard];
+  if (!card) return;
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+  const x = (box.clientWidth - card.offsetWidth) / 2 - shownCard * (card.offsetWidth + gap) + dx;
+  track.classList.toggle("anim", smooth);
+  track.style.transform = `translateX(${x}px)`;
+}
+
+// 카드 n으로 넘기고 그 문장을 재생한다 (플레이어 준비 전이면 넘기기만)
+function goCard(n) {
+  const f = flat[n];
+  if (ready) playSentence(f.i, f.k);
+  if (shownCard !== n) showCard(n);
+}
+
+// 카드 n을 지금 카드로 강조하고 가운데로 옮긴다
+function showCard(n) {
+  cardEls[shownCard].classList.remove("active");
+  const moved = n !== shownCard;
+  shownCard = n;
+  cardEls[n].classList.add("active");
+  placeTrack(0, moved);
+}
+
+// ---- 클립 목록 시트 ----
+function buildClipList() {
+  const list = $("clip-list");
+  $("sheet-title").textContent = `클립 ${clips.length}개`;
+  clips.forEach((c, i) => {
+    const item = el("div", "clip-item");
+    item.dataset.i = i;
+    const row = el("div", "row");
+    row.append(el("span", "rank", c.rank), el("h2", "", c.title_ko || c.title),
+      el("span", "dur", `${Math.round(c.duration)}초 · ${fmt(c.start)}`));
+    const why = el("details", "why");
+    why.innerHTML = "<summary>원제·고른 이유</summary><dl><dt>원제</dt><dd></dd><dt>핵심 문장</dt><dd></dd><dt>고른 이유</dt><dd></dd></dl>";
+    const dd = why.querySelectorAll("dd");
+    dd[0].textContent = c.title; dd[1].textContent = c.hook; dd[2].textContent = c.reason;
+    item.append(row, el("p", "summary", c.summary_ko || ""), why);
+    item.addEventListener("click", (e) => {
+      if (e.target.closest(".why")) return;  // 원제·이유 펼치기는 재생하지 않는다
+      closeSheet();
+      playClip(i);
+    });
+    list.append(item);
+  });
+}
+function openSheet() {
+  $("sheet").hidden = false;
+  document.querySelector(".clip-item.current")?.scrollIntoView({ block: "nearest" });
+}
+function closeSheet() { $("sheet").hidden = true; }
+
 function applyPrefs() {
-  document.body.classList.toggle("show-caption", prefs.caption);
   document.body.classList.toggle("show-summary", prefs.summary);
   document.body.classList.toggle("show-ko", prefs.ko);
+  document.body.classList.toggle("hand-left", prefs.left);
   document.body.classList.toggle("no-ko", !hasKo);
   document.querySelectorAll("[data-pref]").forEach((b) => b.setAttribute("aria-pressed", String(!!prefs[b.dataset.pref])));
-  syncHeights();
 }
 
 function togglePref(k) {
@@ -1090,12 +1220,12 @@ function useClip(i) {
   current = i;
   queue = ytcardsQueue({
     sentences: S[i], audio: media, timers: window, mode: queueMode(), rate,
-    onActive: (k, scroll) => showSentence(i, k, scroll),
+    onActive: (k) => showSentence(i, k),
     onPlayingChange: renderControls,
     onRangeEnd: () => clipEnded(i),
   });
   queue.setRange({ from: 0, to: S[i].length - 1 });
-  document.querySelectorAll(".clip").forEach((e) => e.classList.toggle("current", +e.dataset.i === i));
+  document.querySelectorAll(".clip-item").forEach((e) => e.classList.toggle("current", +e.dataset.i === i));
   updateOrigLink();
 }
 
@@ -1105,7 +1235,7 @@ function release() {
   queue?.setRange(null);
   queue = null;
   current = null;
-  document.querySelectorAll(".clip.current").forEach((e) => e.classList.remove("current"));
+  document.querySelectorAll(".clip-item.current").forEach((e) => e.classList.remove("current"));
   showSentence(null, -1);
   updateOrigLink();
 }
@@ -1138,12 +1268,17 @@ function stepSentence(d) {
   const t = media.currentTime;
   if (current === null) {
     const i = clipAt(t);
-    if (i === null) { step(d); return; }
+    if (i === null) {
+      // 아직 재생 전이거나 클립 밖: 보고 있는 카드 기준으로
+      const f = flat[Math.max(0, Math.min(flat.length - 1, shownCard + (shownSentence ? d : 0)))];
+      playSentence(f.i, f.k);
+      return;
+    }
     useClip(i);
     queue.tick();
   }
   const i = current, ss = S[i], k = queue.current();
-  // ↑: 문장 중간(RESTART_SECONDS 넘게 지남)이면 그 문장 처음으로 (음악 플레이어의 '이전 곡'처럼)
+  // 이전: 문장 중간(RESTART_SECONDS 넘게 지남)이면 그 문장 처음으로 (음악 플레이어의 '이전 곡'처럼)
   if (d < 0 && t - ss[k].start > RESTART_SECONDS) { queue.playAt(k, true); return; }
   const to = k + d;
   if (to < 0) { if (i > 0) playSentence(i - 1, S[i - 1].length - 1); else queue.playAt(0, true); }
@@ -1154,9 +1289,12 @@ function stepSentence(d) {
 function togglePlay() {
   if (!ready) return;
   clearTimeout(nextTimer);
-  if (queue) queue.toggle();
-  else if (media.paused) playClip(clipAt(media.currentTime) ?? 0);
-  else media.pause();
+  if (queue) { queue.toggle(); return; }
+  if (!media.paused) { media.pause(); return; }
+  // 재생 전이거나 자유 재생 중 멈춤: 지금 위치가 클립 안이면 그 클립 처음부터, 아니면 보고 있는 카드부터
+  const i = clipAt(media.currentTime);
+  if (i !== null) playClip(i);
+  else playSentence(flat[shownCard].i, flat[shownCard].k);
 }
 
 function setMode(m) {
@@ -1182,29 +1320,20 @@ function setRate(r) {
 
 function cycleRate() { setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); }
 
-function sentenceAt(i, t) {
-  let k = 0;
-  while (k + 1 < S[i].length && t >= S[i][k + 1].start - 0.05) k++;
-  return k;
-}
-
 function clipAt(t) {
   const i = clips.findIndex((c) => t >= c.start - 0.05 && t <= c.end + 0.05);
   return i < 0 ? null : i;
 }
 
-// 지금 문장을 강조하고, 재생 중이면 따라 스크롤한다 (자동 스크롤을 켰을 때)
-function showSentence(i, k, scroll) {
+// 지금 문장이 바뀌면 그 카드를 가운데로
+function showSentence(i, k) {
   const key = k < 0 ? "" : `${i}:${k}`;
   if (key === shownSentence) return;
   shownSentence = key;
-  document.querySelectorAll(".sent.active").forEach((e) => e.classList.remove("active"));
+  if (k < 0) cardEls[shownCard].classList.remove("active");
+  else showCard(flatIndex[i][k]);
   renderPos();
   renderRec();
-  if (k < 0) return;
-  const e = sentEls[i][k];
-  e.classList.add("active");
-  if (scroll && prefs.follow) e.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 function renderPos() {
@@ -1220,21 +1349,13 @@ function tick() {
     if (!media.seeking() && (t < c.start - DRIFT_SECONDS || t > c.end + DRIFT_SECONDS)) release();
     else queue.tick();
   }
-
-  // 자막: 지금 클립(없으면 지금 위치가 속한 클립)의 자막 줄
+  // 클립 진행(컨트롤러 위 막대)과 지금 문장 진행(카드 아래 막대)
   const ci = current ?? clipAt(t);
-  const cue = ci === null ? null : clips[ci].cues.find(([a, b]) => t >= a - 0.1 && t <= b + 0.3);
-  const text = cue ? cue[2] : "";
-  if ($("caption").textContent !== text) $("caption").textContent = text;
-  // 한국어 자막: 지금 문장(재생 목록의 현재 문장, 자유 재생이면 지금 위치의 문장)의 번역
-  const k = ci === null ? -1 : current !== null ? queue.current() : sentenceAt(ci, t);
-  const ko = k < 0 ? "" : S[ci][k].ko;
-  if ($("caption-ko").textContent !== ko) $("caption-ko").textContent = ko;
-
   const c = ci === null ? null : clips[ci];
-  const p = c ? Math.min(1, Math.max(0, (t - c.start) / (c.end - c.start))) : 0;
-  $("progress").style.width = `${p * 100}%`;
-  $("time").textContent = c ? `${fmt(Math.max(0, t - c.start))} / ${fmt(c.duration)}` : fmt(t);
+  $("progress").style.width = `${c ? Math.min(1, Math.max(0, (t - c.start) / (c.end - c.start))) * 100 : 0}%`;
+  const f = flat[shownCard], s = S[f.i][f.k];
+  const p = shownSentence ? Math.min(1, Math.max(0, (t - s.start) / Math.max(0.1, s.end - s.start))) : 0;
+  cardEls[shownCard].querySelector(".bar").style.width = `${p * 100}%`;
   renderControls();
 }
 
@@ -1242,9 +1363,8 @@ function tick() {
 // recording.js가 쓰는 재생 목록 모양 (current, stop, playSentence, rate). 문장 번호는 flat 순번
 const recQueue = {
   current() {
-    const t = media ? media.currentTime : 0;
-    const i = current ?? clipAt(t) ?? 0;
-    return flatIndex[i][current !== null && queue ? queue.current() : sentenceAt(i, t)];
+    if (current === null || !queue) return shownCard;  // 재생 전·자유 재생: 보고 있는 카드
+    return flatIndex[current][queue.current()];
   },
   stop() {
     clearTimeout(nextTimer);
@@ -1272,7 +1392,7 @@ function setupRecording() {
     sentences: flat, queue: recQueue, mic: dev.mic, store: dev.store, myVoice: dev.myVoice,
     timers: window, now: Date.now, confirm: (text) => confirm(text),
     onChange: () => {
-      flat.forEach((f, n) => sentEls[f.i][f.k].classList.toggle("has-rec", recording.has(n)));
+      cardEls.forEach((card, n) => card.classList.toggle("has-rec", recording.has(n)));
       const on = recording.isRecording();
       if (on !== wasRecording && navigator.vibrate) navigator.vibrate(on ? 30 : 15);
       wasRecording = on;
@@ -1325,6 +1445,7 @@ function updateOrigLink() {
 }
 
 init();
+showCard(0);
 }
 // ==== 클립 계획 읽기 ====
 // webapp.py가 웹앱 스크립트 앞에 끼워 넣는다. 가져오는 파일은 talkclips plan이 만든 viewer.html 또는 plan.json.
