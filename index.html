@@ -347,7 +347,8 @@ body:not(.show-summary) .summary { display: none; }
 <script id="plan" type="application/json">null</script>
 <script>
 // ==== 재생 목록 (queue) ====
-// ytcards(src/ytcards/viewer/assets/queue.js, feaf4dd)에서 복사했다. 바꾼 곳: o.onRangeEnd (클립 이어 보기용).
+// ytcards(src/ytcards/viewer/assets/queue.js, feaf4dd)에서 복사했다. 바꾼 곳: o.onRangeEnd (클립 이어 보기용),
+// 묶음 반복에서 쉬는 동안 미리 처음으로 옮겨 두기, 한 문장 반복의 쉬는 시간 o.loopGap (YouTube가 쉬는 동안 버퍼링하게).
 // 두 프로젝트에서 함께 고치기 쉽게 이름(ytcardsQueue)과 용어(묶음 = talkclips의 클립)는 그대로 둔다.
 // viewer.render_html()이 viewer.html의 큐 자리표시(__QUEUE__)에 끼워 넣는다.
 // 재생 방식대로 문장을 재생하고 현재 문장을 정한다. DOM은 모르고, 넘겨받은 오디오·타이머만 쓴다.
@@ -360,6 +361,7 @@ body:not(.show-summary) .summary { display: none; }
 // o.onActive(i, scroll)  현재 문장이 바뀌었을 때 (i는 -1일 수 있음, scroll은 재생 중이라 따라가야 하는지)
 // o.onPlayingChange()    isPlaying()이 바뀌었을 수 있을 때 (쉬는 구간 시작·끝)
 // o.onRangeEnd(r)        이어서 재생하다 묶음 r 끝에서 멈췄을 때 (전체 반복은 스스로 되돌아가므로 부르지 않음)
+// o.loopGap         한 문장 반복에서 되감기 전에 쉬는 시간 (초, 기본 0 = 멈추지 않고 되감음). 쉬는 동안 미리 처음으로 옮겨 둔다
 // 바깥에서 오디오 이벤트를 넘겨준다: timeupdate·play·pause·seeked마다 tick(), ended에서 ended()
 // rate()는 지금 속도 (문장별 녹음이 녹음 시간 한도를 정할 때 씀)
 // setRange({from, to}) 묶음: 이어서·전체 반복이 문장 from–to(포함)만 재생한다.
@@ -371,6 +373,7 @@ function ytcardsQueue(o) {
   var onActive = o.onActive || function () {};
   var onPlayingChange = o.onPlayingChange || function () {};
   var onRangeEnd = o.onRangeEnd || function () {};
+  var loopGap = o.loopGap || 0;
   var TAIL = 0.15; // 문장 끝 여유 (초)
   var RANGE_GAP = 1.0; // 묶음을 반복할 때 처음으로 돌아가기 전에 쉬는 시간 (초)
   var mode = o.mode, rate = o.rate;
@@ -444,7 +447,18 @@ function ytcardsQueue(o) {
   function finishSegment() {
     var s = seg;
     if (!s.gap && !s.done && mode === "loop") {
-      audio.currentTime = S[s.i].start; // 한 문장 반복: 멈추지 않고 되감는다
+      audio.currentTime = S[s.i].start; // 한 문장 반복: 처음으로 되감는다
+      if (!loopGap) return; // 멈추지 않고 이어서
+      // 잠깐 멈췄다가 다시 재생한다. 스트리밍 플레이어가 되감은 곳을 다시 받는 시간을 쉬는 구간에 숨긴다
+      audio.pause();
+      gapTimer = timers.setTimeout(function () {
+        gapTimer = null;
+        onPlayingChange();
+        if (seg !== s) return;
+        if (mode === "loop") start();
+        else endSegment(s); // 그사이 '한 문장'으로 바꿨으면 여기서 끝
+      }, loopGap * 1000 / rate);
+      onPlayingChange();
       return;
     }
     audio.pause();
@@ -465,6 +479,8 @@ function ytcardsQueue(o) {
     audio.pause();
     hold = r.to;
     if (mode !== "all") { onRangeEnd(r); return; }
+    // 쉬는 동안 미리 처음으로 옮겨 둔다: 스트리밍 플레이어는 옮긴 곳을 다시 받아야 할 수 있어 그 시간을 쉬는 구간에 숨긴다
+    audio.currentTime = S[r.from].start;
     gapTimer = timers.setTimeout(function () {
       gapTimer = null;
       onPlayingChange();
@@ -873,6 +889,7 @@ const DRIFT_SECONDS = 1.5;    // 클립 범위에서 이만큼 벗어나면 사�
 const SEEK_SETTLE_MS = 3000;  // seekTo 뒤 getCurrentTime이 새 위치를 돌려줄 때까지 기다리는 최대 시간
 const TAIL = 0.15;            // 재생 목록(queue.js)의 문장 끝 여유. 클립 끝에서 멈추게 마지막 문장 끝에서 미리 뺀다
 const RESTART_SECONDS = 1.5;  // 이전 문장: 문장을 이만큼 넘게 들었으면 이전 문장 대신 그 문장 처음으로
+const LOOP_GAP = 0.5;         // 한 문장 반복: 되감기 전에 쉬는 시간. 쉬는 동안 미리 되감아 YouTube가 버퍼링하게 한다
 const SWIPE_START_PX = 10;    // 이만큼 가로로 움직이면 카드 밀기로 본다 (세로가 먼저면 카드 안 스크롤)
 const SWIPE_RATIO = 0.18;     // 카드 폭의 이만큼 넘게 밀거나
 const FLICK_PX_PER_MS = 0.45; // 이만큼 빠르게 튕기면 이웃 카드로 넘긴다
@@ -943,7 +960,13 @@ function wrapPlayer(p) {
       if (seek && (Math.abs(t - seek.t) < 1 || performance.now() - seek.at > SEEK_SETTLE_MS)) seek = null;
       return seek ? seek.t : t;
     },
-    set currentTime(t) { seek = { t, at: performance.now() }; p.seekTo(t, true); },
+    set currentTime(t) {
+      // 이미 그 자리면(쉬는 동안 미리 옮겨 둔 경우) 다시 옮기지 않는다: seekTo마다 플레이어가 버퍼링할 수 있다
+      const now = seek ? seek.t : p.getCurrentTime();
+      if (Math.abs(now - t) < 0.05) return;
+      seek = { t, at: performance.now() };
+      p.seekTo(t, true);
+    },
     get paused() { return !wantPlay; },
     get playbackRate() { return p.getPlaybackRate(); },
     set playbackRate(r) { p.setPlaybackRate(r); },
@@ -1036,12 +1059,14 @@ window.onYouTubeIframeAPIReady = () => {
       onReady: () => {
         media = wrapPlayer(player);
         ready = true;
-        // YouTube 자체 자막은 끈다: 문장 카드가 자막이다 (문서에 없는 API라 없으면 그냥 둔다)
-        try { player.unloadModule?.("captions"); } catch (e) {}
+        ytCaptionsOff();
         setInterval(tick, TICK_MS);
       },
       onStateChange: (e) => {
         media?.stateChanged(e.data);
+        countBuffering(e.data);
+        // 자막 모듈은 재생을 시작할 때 불러오므로 재생할 때마다 다시 끈다 (사용자의 YouTube 자막 설정이 켜져 있어도)
+        if (e.data === YT.PlayerState.PLAYING) ytCaptionsOff();
         // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게)
         if (e.data === YT.PlayerState.PLAYING) recording.originalStarted();
         if (e.data === YT.PlayerState.ENDED) queue?.ended();
@@ -1053,6 +1078,25 @@ window.onYouTubeIframeAPIReady = () => {
 };
 
 function notice(html) { $("notice").innerHTML = html; }
+
+// YouTube 자체 자막을 끈다: 문장 카드가 자막이다. 공식 API에는 끄는 방법이 없어 문서에 없는 함수를 쓴다 (없으면 그냥 둔다)
+function ytCaptionsOff() {
+  for (const m of ["captions", "cc"]) {
+    try { player.unloadModule?.(m); } catch (e) {}
+  }
+}
+
+// 버퍼링(로딩) 횟수와 시간을 재서 ⓘ에 보여 준다 (휴대폰에서 반복 재생이 얼마나 끊기는지 보려고)
+const buffering = { n: 0, total: 0, since: null };
+window.__buffering = buffering;
+function countBuffering(s) {
+  if (s === YT.PlayerState.BUFFERING) { buffering.since ??= performance.now(); return; }
+  if (buffering.since === null) return;
+  buffering.n++;
+  buffering.total += performance.now() - buffering.since;
+  buffering.since = null;
+  renderDiag();
+}
 
 // ---- 문장 카드 ----
 function buildCards() {
@@ -1219,7 +1263,7 @@ function useClip(i) {
   queue?.setRange(null);  // 예전 재생 목록이 쉬는 구간 뒤 되돌아가지 않게
   current = i;
   queue = ytcardsQueue({
-    sentences: S[i], audio: media, timers: window, mode: queueMode(), rate,
+    sentences: S[i], audio: media, timers: window, mode: queueMode(), rate, loopGap: LOOP_GAP,
     onActive: (k) => showSentence(i, k),
     onPlayingChange: renderControls,
     onRangeEnd: () => clipEnded(i),
@@ -1254,7 +1298,11 @@ function playSentence(i, k) {
 
 function clipEnded(i) {
   window.__stops.push({ clip: i, end: clips[i].end, at: media.currentTime });
-  if (mode === "next" && i + 1 < clips.length) nextTimer = setTimeout(() => playClip(i + 1), NEXT_GAP_MS);
+  if (mode !== "next" || i + 1 >= clips.length) return;
+  // 쉬는 동안 다음 클립 처음으로 미리 옮겨 둔다 (그사이 버퍼링하게). 클립을 먼저 바꿔야 범위 밖으로 옮긴 것으로 보지 않는다
+  useClip(i + 1);
+  media.currentTime = clips[i + 1].start;
+  nextTimer = setTimeout(() => playClip(i + 1), NEXT_GAP_MS);
 }
 
 function step(d) {
@@ -1416,7 +1464,13 @@ function setupRecording() {
   $("rec-clear").onclick = () => recording.clearAll();
   // 녹음이 안 될 때 원인을 찾을 수 있게 (마이크는 https 또는 localhost에서만 열린다)
   const ok = window.isSecureContext && !!navigator.mediaDevices && !!window.MediaRecorder;
-  $("diag").textContent = `녹음 ${ok ? "가능" : "불가"} · 안전한 페이지 ${window.isSecureContext ? "예" : "아니요"} (${location.protocol.replace(":", "")})`;
+  diagText = `녹음 ${ok ? "가능" : "불가"} · 안전한 페이지 ${window.isSecureContext ? "예" : "아니요"} (${location.protocol.replace(":", "")})`;
+  renderDiag();
+}
+let diagText = "";
+function renderDiag() {
+  const b = buffering.n ? ` · 로딩 ${buffering.n}회, 평균 ${(buffering.total / buffering.n / 1000).toFixed(1)}초` : "";
+  $("diag").textContent = diagText + b;
 }
 function renderRec() {
   if (!recording) return;

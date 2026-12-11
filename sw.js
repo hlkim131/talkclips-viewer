@@ -1,6 +1,6 @@
 // 웹앱 서비스 워커 (ytcards sw.js에서 복사, 캐시 이름과 다른 주소 요청 건너뛰기만 다름): 화면 파일을 미리 저장해 인터넷 없이도 열리게 한다 (webapp.py가 아래 캐시 버전과 파일 목록을 채움).
 // 화면 파일이 바뀌면 버전이 바뀌어 새 캐시를 받고, 다음에 앱을 열 때 새 화면이 쓰인다
-var CACHE = "talkclips-8a4806030c6f";
+var CACHE = "talkclips-41290f280589";
 var FILES = ["./", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "robots.txt"];
 
 self.addEventListener("install", function (e) {
