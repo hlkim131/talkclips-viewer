@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>talkclips</title>
+<!-- 올린 계획(클립 대본·번역)이 검색에 나오지 않게 (접근을 막지는 않는다) -->
+<meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -252,8 +254,8 @@ body:not(.show-ko) .ko-line, body:not(.show-ko) .caption-ko, .no-ko .ko-line, .n
   <p class="lib-msg" id="lib-msg" aria-live="polite"></p>
   <ul class="lib-list" id="lib-list"></ul>
   <p class="lib-empty" id="lib-empty" hidden>
-    아직 가져온 영상이 없습니다.<br>
-    PC에서 <b>talkclips plan</b>으로 만든 <b>viewer.html</b>(또는 plan.json)을 휴대폰에 옮긴 뒤 <b>+ 가져오기</b>로 고르세요.
+    아직 영상이 없습니다.<br>
+    PC에서 <b>talkclips publish</b>로 올리거나, <b>talkclips plan</b>이 만든 <b>viewer.html</b>(또는 plan.json)을 휴대폰에 옮긴 뒤 <b>+ 가져오기</b>로 고르세요.
     가져온 계획은 이 앱 안에만 저장됩니다. 영상은 YouTube에서 바로 재생하므로 인터넷이 필요합니다.
   </p>
   <p class="lib-foot" id="lib-foot"></p>
@@ -1356,8 +1358,11 @@ function talkclipsReadPlan(text, maxFormat) {
 
 // ==== 웹앱: 영상 목록·가져오기 ====
 // webapp.py가 viewer.html 스크립트 끝(talkclipsViewer 정의 뒤)에 plan_page.js와 함께 끼워 넣는다.
-// ytcards 웹앱(webapp_app.js)과 같은 흐름이다. 다른 점: 영상 파일이 없고(YouTube에서 재생) 계획만 저장한다.
-// 가져온 계획은 이 브라우저의 IndexedDB에만 저장되고 어디로도 전송되지 않는다.
+// ytcards 웹앱(webapp_app.js)과 같은 흐름이다. 다른 점: 영상 파일이 없고(YouTube에서 재생) 계획만 다룬다.
+// 계획은 두 곳에서 온다:
+//   올린 계획: talkclips publish가 앱과 함께 올린 plans/index.json(목록)과 plans/<영상 id>.json. 매번 서버에서 새로 받는다
+//   가져온 계획: 휴대폰에서 고른 viewer.html(plan.json). 이 브라우저의 IndexedDB에만 저장되고 어디로도 전송되지 않는다
+// 같은 영상이 둘 다 있으면 올린 계획을 쓴다.
 // 주소에 ?v=<영상 id>가 있으면 그 영상의 클립 화면을, 없으면 목록을 보여 준다.
 // 영상을 바꿀 때는 페이지를 새로 연다 (클립 화면이 문서 전체에 이벤트를 걸기 때문)
 (function () {
@@ -1391,19 +1396,37 @@ function talkclipsReadPlan(text, maxFormat) {
     return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
   function recUrl(id) { return "https://youtu.be/" + id; }  // 뷰어의 녹음 저장소 키와 같게
+  // 올린 계획: 브라우저 HTTP 캐시(GitHub Pages는 10분)를 거치지 않고 서버에 확인한다. 못 받으면(오프라인 등) 없는 것으로
+  function fetchJson(path) {
+    return fetch(path, { cache: "no-cache" }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; });
+  }
+  function publishedList() {
+    return fetchJson("plans/index.json").then(function (text) {
+      try { return text ? JSON.parse(text) : []; } catch (e) { return []; }
+    });
+  }
 
   // ---- 클립 화면 ----
   function openVideo(id) {
     document.body.classList.add("app-study");
-    run("readonly", function (s) { return s.get(id); }).then(function (v) {
-      if (!v) {
+    Promise.all([
+      fetchJson("plans/" + encodeURIComponent(id) + ".json"),
+      run("readonly", function (s) { return s.get(id); }),
+    ]).then(function (r) {
+      var plan = null;
+      try { plan = r[0] ? talkclipsReadPlan(r[0], MAX_FORMAT) : null; } catch (e) { plan = null; }
+      var v = r[1];
+      if (!plan && v) plan = v.plan;
+      if (!plan) {
         location.replace("./");
         return;
       }
       document.getElementById("back").hidden = false;
-      talkclipsViewer(v.plan);
-      v.openedAt = Date.now();
-      run("readwrite", function (s) { return s.put(v); });
+      talkclipsViewer(plan);
+      if (v) {
+        v.openedAt = Date.now();
+        run("readwrite", function (s) { return s.put(v); });
+      }
     });
   }
 
@@ -1428,9 +1451,19 @@ function talkclipsReadPlan(text, maxFormat) {
     });
   }
 
+  // 목록 항목: {id, title, clips, seconds, when(정렬용 ms), label("올림"·"가져옴"), local(가져온 것만 🗑)}
   function renderList() {
-    run("readonly", function (s) { return s.getAll(); }).then(function (videos) {
-      videos.sort(function (a, b) { return (b.openedAt || b.addedAt) - (a.openedAt || a.addedAt); });
+    Promise.all([publishedList(), run("readonly", function (s) { return s.getAll(); })]).then(function (r) {
+      var seen = {}, videos = [];
+      r[0].forEach(function (e) {
+        seen[e.id] = true;
+        videos.push({ id: e.id, title: e.title, clips: e.clips, seconds: e.seconds, when: Date.parse(e.published) || 0, label: e.published + " 올림", local: false });
+      });
+      r[1].forEach(function (v) {
+        if (seen[v.id]) return;
+        videos.push({ id: v.id, title: v.title, clips: v.clips, seconds: v.seconds, when: v.addedAt, label: new Date(v.addedAt).toLocaleDateString() + " 가져옴", local: true });
+      });
+      videos.sort(function (a, b) { return b.when - a.when; });
       return Promise.all(videos.map(function (v) { return ytcardsRecordingStore(recUrl(v.id)).count(); })).then(function (counts) {
         listEl.textContent = "";
         videos.forEach(function (v, k) {
@@ -1443,18 +1476,20 @@ function talkclipsReadPlan(text, maxFormat) {
           title.textContent = v.title;
           var meta = document.createElement("div");
           meta.className = "lib-meta";
-          meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " +
-            new Date(v.addedAt).toLocaleDateString() + " 가져옴" + (counts[k] ? " · 🎙 " + counts[k] : "");
+          meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " + v.label + (counts[k] ? " · 🎙 " + counts[k] : "");
           a.appendChild(title);
           a.appendChild(meta);
-          var del = document.createElement("button");
-          del.className = "lib-del";
-          del.textContent = "🗑";
-          del.setAttribute("aria-label", v.title + " 삭제");
-          del.dataset.del = v.id;
-          del.dataset.title = v.title;
           li.appendChild(a);
-          li.appendChild(del);
+          // 올린 계획은 talkclips publish --remove로 내린다. 여기서는 가져온 것만 지운다
+          if (v.local) {
+            var del = document.createElement("button");
+            del.className = "lib-del";
+            del.textContent = "🗑";
+            del.setAttribute("aria-label", v.title + " 삭제");
+            del.dataset.del = v.id;
+            del.dataset.title = v.title;
+            li.appendChild(del);
+          }
           listEl.appendChild(li);
         });
         document.getElementById("lib-empty").hidden = videos.length > 0;
