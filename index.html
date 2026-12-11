@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>talkclips</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2f6fdf">
+<style>
+/* ---- 웹앱: 영상 목록 (app-lib) / 클립 화면 (app-study). 모양은 ytcards 웹앱과 같다 ---- */
+.app-lib #study, .app-lib #controller { display: none !important; }
+.app-study #library { display: none; }
+.app-lib { padding-bottom: 24px; }
+#library { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.lib-head { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.lib-head h1 { font-size: 1.1rem; flex: 1; }
+.lib-add {
+  border: 0; border-radius: 999px; padding: 8px 14px;
+  background: var(--accent); color: #fff; font-size: 0.9rem; cursor: pointer;
+}
+.lib-list { list-style: none; margin: 0; padding: 0; }
+.lib-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.lib-item a { flex: 1; min-width: 0; padding: 12px 0; color: inherit; text-decoration: none; }
+.lib-title { font-weight: 600; line-height: 1.4; }
+.lib-meta { color: var(--muted); font-size: 0.8rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.lib-del { flex: none; border: 0; background: none; font-size: 1.1rem; padding: 8px; cursor: pointer; opacity: 0.6; }
+.lib-empty { color: var(--muted); line-height: 1.7; padding: 24px 0; }
+.lib-msg { margin: 10px 0 0; font-size: 0.85rem; color: var(--accent); white-space: pre-line; }
+.lib-msg:empty { display: none; }
+.lib-foot { color: var(--muted); font-size: 0.75rem; margin-top: 14px; }
+</style>
+
+<!-- 화면 모양은 ytcards 학습 화면(src/ytcards/viewer/assets/template.html)을 따른다:
+     위에 붙은 영상, 문장마다 한 줄인 대본, 엄지가 닿는 아래쪽 컨트롤러 -->
+<style>
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --text: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #e6e3dc;
+  --accent: #2f6fdf;
+  --mark: #ffe9a8;
+  --active-bg: #d9e6ff;
+  --bad: #d64545;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416;
+    --surface: #1d1d20;
+    --text: #ececef;
+    --muted: #9a9aa2;
+    --line: #2e2e33;
+    --accent: #6d9cf5;
+    --mark: #5a4a1a;
+    --active-bg: #233455;
+    --bad: #f07070;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  padding-bottom: calc(var(--player-h, 150px) + 24px);
+}
+button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* ---- 제목: 한 줄만 보이고, 누르면 영상 정보와 가끔 쓰는 설정이 펼쳐진다 ---- */
+.top { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
+.info { flex: 1; min-width: 0; }
+.back { flex: none; color: var(--accent); text-decoration: none; font-size: 0.95rem; line-height: 1.4; padding-right: 2px; }
+.back[hidden] { display: none; }
+.info summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::after { content: "ⓘ"; color: var(--muted); font-size: 0.85rem; flex: none; }
+h1 { font-size: 1rem; line-height: 1.4; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info[open] h1 { white-space: normal; }
+.meta { color: var(--muted); font-size: 0.8rem; display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.info-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 2px; }
+.info-tools a { font-size: 0.8rem; }
+.linkish { border: 0; background: none; padding: 0; color: var(--muted); font-size: 0.75rem; cursor: pointer; text-decoration: underline; }
+.linkish:disabled { opacity: 0.4; cursor: default; }
+.diag { color: var(--muted); font-size: 0.75rem; margin: 4px 0 0; }
+
+.chip {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ---- 영상: 대본을 스크롤해도 위쪽에 붙어 있다. YouTube 임베드라 16:9 칸에 넣는다 ---- */
+.video-box {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg);
+  margin: 0 -16px; padding: 8px 16px 6px;
+  display: flex; flex-direction: column; align-items: center;
+}
+.video-frame {
+  width: min(100%, calc(30vh * 16 / 9)); aspect-ratio: 16 / 9;
+  border-radius: 8px; overflow: hidden; background: #000;
+}
+@media (min-width: 900px) and (min-height: 501px) { .video-frame { width: min(100%, calc(38vh * 16 / 9)); } }
+.video-frame iframe, #yt { width: 100%; height: 100%; display: block; border: 0; }
+/* 자막: 플레이어를 가리지 않게 영상 아래에 (YouTube API 정책). 두 줄 자리를 잡아 두어 대본이 들썩이지 않는다 */
+/* 영어 자막 줄과 한국어 번역을 붙여 두고, 묶음 전체의 높이를 미리 잡아 대본이 들썩이지 않게 한다 */
+.captions { width: 100%; max-width: 760px; margin: 6px auto 0; min-height: 3.2rem; text-align: center; }
+.show-ko:not(.no-ko) .captions { min-height: 5.6rem; }
+body:not(.show-caption) .captions { display: none; }
+.caption { font-size: 1.02rem; line-height: 1.55; }
+/* 한국어 자막: 지금 문장의 번역 (자막 줄은 42자로 끊긴 것이라, 번역은 문장 단위로 보여 준다) */
+.caption-ko { margin-top: 2px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.notice { padding: 8px 12px; border-radius: 8px; background: var(--mark); margin: 8px 0; font-size: 0.9rem; }
+.notice:empty { display: none; }
+
+/* ---- 대본: 클립마다 제목·요약, 그 아래 문장마다 한 줄 ---- */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); padding: 6px 0 16px; }
+@media (min-width: 900px) and (min-height: 501px) { .page { grid-template-columns: minmax(0, 760px); justify-content: center; } }
+.clip { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
+.clip-head { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+.rank {
+  flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--line); background: var(--surface);
+  font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.clip.current .rank { background: var(--accent); border-color: var(--accent); color: #fff; }
+.clip-head h2 { font-size: 1.05rem; line-height: 1.45; margin: 0; flex: 1; min-width: 0; }
+.clip-head:hover h2 { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.dur { flex: none; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.summary { margin: 4px 0 0 30px; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+body:not(.show-summary) .summary { display: none; }
+.why { margin: 4px 0 0 30px; font-size: 0.8rem; color: var(--muted); }
+.why summary { cursor: pointer; width: max-content; }
+.why dl { margin: 4px 0 0; }
+.why dt { font-weight: 600; margin-top: 4px; }
+.why dd { margin: 0; }
+.sents { margin: 8px 0 0 30px; }
+/* 위쪽에 붙어 있는 영상과 아래 컨트롤러에 가리지 않게 (--video-h, --player-h는 syncHeights가 채움) */
+.sent {
+  display: block; margin-top: 4px; padding: 1px 0; border-radius: 3px;
+  font-size: 1.05rem; line-height: 1.75; cursor: pointer; transition: background 0.15s;
+  scroll-margin: calc(var(--video-h, 0px) + 40px) 0 calc(var(--player-h, 150px) + 40px);
+}
+.sent:hover { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.sent.active { background: var(--active-bg); box-shadow: 0 0 0 2px var(--active-bg); }
+.sent.has-rec::after { content: "🎙"; font-size: 0.7em; margin-left: 2px; opacity: 0.55; }
+/* 번역: 문장마다 아래 줄에 (`번역`으로 켜고 끔) */
+.ko-line { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin-bottom: 2px; cursor: pointer; }
+body:not(.show-ko) .ko-line, body:not(.show-ko) .caption-ko, .no-ko .ko-line, .no-ko .caption-ko, .no-ko [data-pref="ko"] { display: none; }
+
+/* ---- 컨트롤러: 한 손 조작용 (자주 쓰는 동작을 엄지가 닿는 아래쪽에 크게) ---- */
+.player {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+  user-select: none; -webkit-user-select: none;
+}
+.player .wrap { max-width: 520px; position: relative; }
+.progress { height: 3px; background: var(--line); }
+.progress > div { height: 100%; width: 0; background: var(--accent); }
+.ctl-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.pos { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 0.85rem; white-space: nowrap; }
+.time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; margin-right: auto; white-space: nowrap; }
+.pad {
+  border: 1px solid var(--line); background: var(--bg);
+  border-radius: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 0.95rem; touch-action: manipulation;
+}
+.pad svg { width: 26px; height: 26px; fill: currentColor; }
+.pad.play { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pad.play svg { width: 32px; height: 32px; }
+.pad.small { flex-direction: column; gap: 0; font-size: 0.7rem; color: var(--muted); }
+.pad.small svg { width: 20px; height: 20px; color: var(--text); }
+.pad:disabled { opacity: 0.4; cursor: default; }
+/* 누르는 동안 녹음: 길게 눌러도 텍스트 선택·메뉴가 뜨지 않게 */
+.pad.rec { -webkit-touch-callout: none; touch-action: none; }
+.pad.rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+/* ytcards 컨트롤러와 같은 자리: 왼쪽 열은 이전 문장(위)·다음 문장(아래), 가운데 위는 재생, 아래는 말하기·비교.
+   오른쪽 열은 이전 클립(위)·다음 클립(아래) */
+.ctl-pads {
+  display: grid; gap: 6px; margin-top: 6px;
+  grid-template-columns: 56px minmax(0, 1fr) 72px 56px;
+  grid-template-rows: 48px 48px;
+  grid-template-areas: "prev play play cprev" "next rec cmp cnext";
+}
+#prev { grid-area: prev; }
+#next { grid-area: next; }
+#play { grid-area: play; }
+#rec-btn { grid-area: rec; }
+#cmp-btn { grid-area: cmp; }
+#cprev { grid-area: cprev; }
+#cnext { grid-area: cnext; }
+.toast {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
+  margin-bottom: 8px; max-width: calc(100% - 32px);
+  background: var(--text); color: var(--bg);
+  border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; box-shadow: var(--shadow);
+}
+.toast:empty { display: none; }
+.keys { color: var(--muted); font-size: 0.75rem; text-align: center; margin: 6px 0 0; }
+@media (hover: none) { .keys { display: none; } }
+
+/* ---- 가로 화면 (가로로 돌린 휴대폰): 영상은 왼쪽에 화면 높이 가득, 대본과 컨트롤러는 오른쪽에.
+   --left-w(영상 칸 폭)는 syncHeights가 채운다 ---- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .video-box {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 35; width: 55vw;
+    margin: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    justify-content: center;
+  }
+  .video-frame { width: min(100%, calc((100vh - 90px) * 16 / 9)); }
+  #study { margin-left: var(--left-w, 0px); max-width: none; }
+  .player { left: var(--left-w, 0px); }
+  .player .wrap { max-width: none; padding: 0 12px; }
+  .ctl-pads {
+    grid-template-columns: 44px 44px minmax(0, 1.3fr) minmax(0, 1fr) 60px 44px 44px;
+    grid-template-rows: 44px;
+    grid-template-areas: "prev next play rec cmp cprev cnext";
+  }
+  .pad.rec { font-size: 0.85rem; white-space: nowrap; overflow: hidden; }
+  .pad.small span { display: none; }
+  .ctl-pads {
+  }
+}
+</style>
+</head>
+<body class="show-caption show-summary">
+<section id="library" aria-label="영상 목록">
+  <div class="lib-head">
+    <h1>talkclips</h1>
+    <button class="lib-add" id="import-btn">+ 가져오기</button>
+    <input type="file" id="import-input" accept=".html,.json,text/html,application/json" multiple hidden>
+  </div>
+  <p class="lib-msg" id="lib-msg" aria-live="polite"></p>
+  <ul class="lib-list" id="lib-list"></ul>
+  <p class="lib-empty" id="lib-empty" hidden>
+    아직 가져온 영상이 없습니다.<br>
+    PC에서 <b>talkclips plan</b>으로 만든 <b>viewer.html</b>(또는 plan.json)을 휴대폰에 옮긴 뒤 <b>+ 가져오기</b>로 고르세요.
+    가져온 계획은 이 앱 안에만 저장됩니다. 영상은 YouTube에서 바로 재생하므로 인터넷이 필요합니다.
+  </p>
+  <p class="lib-foot" id="lib-foot"></p>
+</section>
+
+<div class="wrap" id="study">
+  <div class="top">
+    <!-- 웹앱에서만 보이는 영상 목록으로 돌아가기 -->
+    <a class="back" id="back" href="./" hidden aria-label="영상 목록">‹ 목록</a>
+    <details class="info">
+      <summary><h1 id="title"></h1></summary>
+      <div class="meta" id="meta"></div>
+      <!-- 가끔 바꾸는 보기 설정 (자주 쓰는 것은 아래 컨트롤러에) -->
+      <div class="info-tools" role="group" aria-label="보기 설정">
+        <button class="chip" data-pref="caption" title="영상 아래 자막">자막</button>
+        <button class="chip" data-pref="summary" title="클립 요약">요약</button>
+        <button class="chip" data-pref="follow" title="재생 중인 문장을 따라 스크롤">자동 스크롤</button>
+        <a id="orig" target="_blank" rel="noopener">원본에서 보기 ↗</a>
+        <button class="linkish" id="rec-del" disabled>지금 문장 녹음 지우기</button>
+        <button class="linkish" id="rec-clear">이 영상 녹음 모두 지우기</button>
+      </div>
+      <p class="diag" id="diag"></p>
+    </details>
+  </div>
+  <div class="video-box" id="video-box">
+    <div class="video-frame"><div id="yt"></div></div>
+    <div class="captions">
+      <div class="caption" id="caption" aria-live="polite"></div>
+      <div class="caption-ko" id="caption-ko" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="notice" id="notice"></div>
+  <div class="page">
+    <main id="script"></main>
+  </div>
+</div>
+
+<div class="player" id="controller">
+  <div class="progress" aria-hidden="true"><div id="progress"></div></div>
+  <div class="wrap">
+    <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="ctl-row">
+      <span class="pos" id="pos"></span>
+      <span class="time" id="time"></span>
+      <button class="chip" id="mode-btn" title="재생 방식 (R)"></button>
+      <button class="chip" id="rate-btn" title="재생 속도 (S)"></button>
+      <button class="chip" data-pref="ko" title="한국어 번역 (T)">번역</button>
+    </div>
+    <div class="ctl-pads">
+      <button class="pad" id="prev" aria-label="이전 문장" title="이전 문장 (↑)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v2H5zM12 9l7.5 10h-15z"/></svg>
+      </button>
+      <button class="pad play" id="play" aria-label="재생">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15L19.5 12z"/></svg>
+      </button>
+      <button class="pad" id="next" aria-label="다음 문장" title="다음 문장 (↓)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14v2H5zM12 15L4.5 5h15z"/></svg>
+      </button>
+      <button class="pad rec" id="rec-btn" aria-pressed="false" title="누르는 동안 녹음 (V)">🎙 말하기</button>
+      <button class="pad" id="cmp-btn" disabled title="원본 → 내 녹음 (C)">비교</button>
+      <button class="pad small" id="cprev" aria-label="이전 클립" title="이전 클립 (←)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg><span>클립</span>
+      </button>
+      <button class="pad small" id="cnext" aria-label="다음 클립" title="다음 클립 (→)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg><span>클립</span>
+      </button>
+    </div>
+    <p class="keys">Space 재생/멈춤 · ↑/↓ 이전/다음 문장 (문장 중간이면 ↑는 그 문장 처음으로) · ←/→ 이전/다음 클립 · R 재생 방식 · S 속도 · T 번역 · V 누르는 동안 녹음 · C 비교 · 영상에서 직접 옮기면 클립 재생을 멈추고 자유롭게 봅니다</p>
+  </div>
+</div>
+<audio id="rec-audio"></audio>
+
+<!-- 클립 계획 (plan.json과 같은 내용). 웹앱이 이 자리를 읽어 가져온다 (plan_page.js) -->
+<script id="plan" type="application/json">null</script>
+<script>
+// ==== 재생 목록 (queue) ====
+// ytcards(src/ytcards/viewer/assets/queue.js, feaf4dd)에서 복사했다. 바꾼 곳: o.onRangeEnd (클립 이어 보기용).
+// 두 프로젝트에서 함께 고치기 쉽게 이름(ytcardsQueue)과 용어(묶음 = talkclips의 클립)는 그대로 둔다.
+// viewer.render_html()이 viewer.html의 큐 자리표시(__QUEUE__)에 끼워 넣는다.
+// 재생 방식대로 문장을 재생하고 현재 문장을 정한다. DOM은 모르고, 넘겨받은 오디오·타이머만 쓴다.
+// tests/js/queue.test.mjs가 가짜 오디오·시계로 이 파일을 그대로 불러 테스트한다.
+//
+// o.sentences       [{start, end}, ...]
+// o.audio           currentTime, paused, playbackRate, play(), pause()  (<audio> 또는 가짜)
+// o.timers          setTimeout(fn, ms), clearTimeout(id)                  (window 또는 가짜 시계)
+// o.mode, o.rate    처음 재생 방식("one" | "loop" | "cont" | "all")과 속도
+// o.onActive(i, scroll)  현재 문장이 바뀌었을 때 (i는 -1일 수 있음, scroll은 재생 중이라 따라가야 하는지)
+// o.onPlayingChange()    isPlaying()이 바뀌었을 수 있을 때 (쉬는 구간 시작·끝)
+// o.onRangeEnd(r)        이어서 재생하다 묶음 r 끝에서 멈췄을 때 (전체 반복은 스스로 되돌아가므로 부르지 않음)
+// 바깥에서 오디오 이벤트를 넘겨준다: timeupdate·play·pause·seeked마다 tick(), ended에서 ended()
+// rate()는 지금 속도 (문장별 녹음이 녹음 시간 한도를 정할 때 씀)
+// setRange({from, to}) 묶음: 이어서·전체 반복이 문장 from–to(포함)만 재생한다.
+//   이어서는 to 끝에서 멈추고, 전체 반복은 잠깐 쉬고 from으로 돌아간다. null이면 영상 전체
+// cue(i) 재생하지 않고 문장 i 처음으로 옮겨 현재 문장으로 둔다
+function ytcardsQueue(o) {
+  "use strict";
+  var S = o.sentences, audio = o.audio, timers = o.timers;
+  var onActive = o.onActive || function () {};
+  var onPlayingChange = o.onPlayingChange || function () {};
+  var onRangeEnd = o.onRangeEnd || function () {};
+  var TAIL = 0.15; // 문장 끝 여유 (초)
+  var RANGE_GAP = 1.0; // 묶음을 반복할 때 처음으로 돌아가기 전에 쉬는 시간 (초)
+  var mode = o.mode, rate = o.rate;
+  // seg: 한 문장 재생 {i, gap, done}. 끝나면 gap초 쉬고 done을 부른다 (비교 듣기에서 씀).
+  // seg가 null이면 이어서 재생 중이거나 멈춘 상태
+  var seg = null;
+  var gapTimer = null;
+  var hold = -1; // 한 문장을 다 재생하고 멈췄을 때 현재 문장으로 유지할 문장 (끝의 여유에서 다음 문장으로 넘어가지 않게)
+  var active = -1;
+  var range = null; // 묶음 {from, to}
+  audio.playbackRate = rate;
+
+  function current() { return Math.max(active, 0); }
+  function oneSentenceMode() { return mode === "one" || mode === "loop"; }
+  function indexAt(t) {
+    var lo = 0, hi = S.length - 1, ans = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (S[mid].start <= t + 0.05) { ans = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    return ans;
+  }
+  function setActive(i, scroll) {
+    if (i === active) return;
+    active = i;
+    onActive(i, scroll);
+  }
+  // play()가 시작되기 전에 pause()로 멈추면 브라우저가 거부한 Promise를 돌려준다. 정상 흐름이라 무시한다
+  function start() {
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  function waiting() { return gapTimer != null; }
+  // 쉬는 구간(gap)에는 오디오가 멈춰 있지만 재생 중으로 본다
+  function isPlaying() { return !audio.paused || waiting(); }
+  function clearGap() {
+    if (gapTimer == null) return;
+    timers.clearTimeout(gapTimer);
+    gapTimer = null;
+    onPlayingChange();
+  }
+
+  function playSegment(i, scroll, gap, done) {
+    clearGap();
+    hold = -1;
+    seg = { i: i, gap: gap || 0, done: done || null };
+    audio.currentTime = S[i].start;
+    setActive(i, scroll);
+    start();
+  }
+  function playContinuous(i, scroll) {
+    clearGap();
+    hold = -1;
+    seg = null;
+    audio.currentTime = S[i].start;
+    setActive(i, scroll);
+    start();
+  }
+  // 재생 방식대로 문장 i부터 재생한다 (재생·이전·다음·문장 누르기 공통)
+  function playAt(i, scroll) {
+    i = Math.min(S.length - 1, Math.max(0, i));
+    if (oneSentenceMode()) playSegment(i, scroll);
+    else playContinuous(i, scroll);
+  }
+  // 재생 방식과 상관없이 문장 i 하나만 재생하고, pauseAfter초 쉰 뒤 then을 부른다.
+  // 그사이 다른 재생을 시작하면 then을 부르지 않는다
+  function playSentence(i, opts) {
+    opts = opts || {};
+    playSegment(i, false, opts.pauseAfter, opts.then);
+  }
+  function finishSegment() {
+    var s = seg;
+    if (!s.gap && !s.done && mode === "loop") {
+      audio.currentTime = S[s.i].start; // 한 문장 반복: 멈추지 않고 되감는다
+      return;
+    }
+    audio.pause();
+    if (s.gap) {
+      // 느리게 재생하면 쉬는 시간도 그만큼 늘린다
+      gapTimer = timers.setTimeout(function () {
+        gapTimer = null;
+        endSegment(s);
+      }, s.gap * 1000 / rate);
+      onPlayingChange();
+    } else {
+      endSegment(s);
+    }
+  }
+  // 묶음 끝: 이어서는 멈추고, 전체 반복은 쉬었다가 묶음 처음부터
+  function finishRange() {
+    var r = range;
+    audio.pause();
+    hold = r.to;
+    if (mode !== "all") { onRangeEnd(r); return; }
+    gapTimer = timers.setTimeout(function () {
+      gapTimer = null;
+      onPlayingChange();
+      if (range === r) playContinuous(r.from, true);
+    }, RANGE_GAP * 1000 / rate);
+    onPlayingChange();
+  }
+  function endSegment(s) {
+    onPlayingChange();
+    if (seg !== s) return; // 그사이 다른 재생을 시작했으면 무시
+    hold = s.i;
+    seg = null;
+    if (s.done) s.done();
+  }
+  function stop() {
+    clearGap();
+    seg = null;
+    audio.pause();
+  }
+  function step(delta) {
+    playAt(current() + delta, true);
+  }
+  // 가운데 버튼: 재생 중이면 멈추고, 멈춰 있으면 현재 문장을 재생 방식대로 재생한다.
+  // 문장 중간에서 멈췄으면 그 자리부터 이어서, 문장을 다 들은 뒤면 처음부터 다시 듣는다
+  function toggle() {
+    if (waiting()) {
+      stop();
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    var i = current(), t = audio.currentTime;
+    if (t > S[i].start + 0.05 && t < S[i].end) {
+      seg = oneSentenceMode() ? (seg && seg.i === i ? seg : { i: i, gap: 0, done: null }) : null;
+      hold = -1;
+      start();
+    } else {
+      // 묶음을 끝까지 들었으면 묶음 처음부터 다시
+      if (range && !oneSentenceMode() && i >= range.to) i = range.from;
+      playAt(i, true);
+    }
+  }
+  function setRange(r) {
+    range = r ? { from: r.from, to: r.to } : null;
+  }
+  function cue(i) {
+    stop();
+    i = Math.min(S.length - 1, Math.max(0, i));
+    audio.currentTime = S[i].start;
+    hold = i;
+    setActive(i, true);
+  }
+  // 재생 중에 방식을 바꾸면 지금 문장부터 새 방식을 따른다 (비교 듣기 중이면 그대로 둔다)
+  function setMode(m) {
+    mode = m;
+    if (!audio.paused && !(seg && seg.done)) {
+      seg = oneSentenceMode() ? { i: current(), gap: 0, done: null } : null;
+    }
+  }
+  function setRate(r) {
+    rate = r;
+    audio.playbackRate = r;
+  }
+
+  function tick() {
+    if (seg && !audio.paused && audio.currentTime >= S[seg.i].end + TAIL) finishSegment();
+    else if (!seg && range && !audio.paused && audio.currentTime >= S[range.to].end + TAIL) finishRange();
+    var i = indexAt(audio.currentTime);
+    // 묶음을 재생하는 동안은 묶음 밖 문장을 현재 문장으로 삼지 않는다 (끝의 여유에서 다음 문장이 시작해도)
+    if (range) i = Math.min(range.to, Math.max(range.from, i));
+    // 한 문장 재생은 끝의 여유(TAIL)에서 다음 문장으로 넘어가지 않게 한다
+    if (seg) i = seg.i;
+    else if (hold >= 0 && audio.paused) i = hold;
+    else hold = -1;
+    setActive(i, !audio.paused);
+  }
+  // 마지막 문장은 TAIL 전에 오디오가 끝날 수 있다
+  function ended() {
+    if (seg) finishSegment();
+    else if (range) finishRange();
+    else if (mode === "all") playContinuous(0, true);
+  }
+
+  return {
+    playAt: playAt, playSentence: playSentence, toggle: toggle, step: step, stop: stop,
+    setMode: setMode, setRate: setRate, setRange: setRange, cue: cue,
+    tick: tick, ended: ended,
+    current: current, isPlaying: isPlaying, rate: function () { return rate; },
+  };
+}
+
+// ==== 문장별 녹음 ====
+// ytcards(src/ytcards/viewer/assets/recording.js, feaf4dd)에서 복사했다. 바꾼 곳: 녹음 DB 이름(REC_DB).
+// 두 프로젝트에서 함께 고치기 쉽게 함수 이름(ytcards*)은 그대로 둔다.
+// viewer.fill_template()이 viewer.html 스크립트 맨 앞(talkclipsViewer 밖)에 끼워 넣는다.
+// talkclips에서는 o.queue가 클립마다의 재생 목록을 감싼 것이고, 문장 번호는 모든 클립 문장을 이어 붙인 순번이다.
+// ytcardsRecording: 녹음 흐름·마이크 수명·저장·비교 듣기. DOM은 모르고 넘겨받은 adapter만 쓴다.
+// ytcardsRecordingBrowser: 브라우저 adapter (마이크, IndexedDB 녹음 저장소, 내 녹음 재생).
+// tests/viewer/recording.test.mjs가 가짜 adapter로 ytcardsRecording을 테스트한다.
+//
+// 녹음·비교 대상은 현재 문장이다. 누르는 동안 녹음하고, 떼면 저장한 뒤 바로 비교해 들려준다.
+//
+// o.sentences       [{id, start, end}, ...]
+// o.queue           재생 목록: current(), stop(), playSentence(i, {pauseAfter, then}), rate()
+// o.mic             open(): Promise (실패하면 안내 문구로 reject), start(), stop(): Promise<녹음>, close()
+// o.store           loadAll(): Promise<{문장 id: 녹음}>, save(id, 녹음): Promise<저장했는지>, remove(id), clear()
+// o.myVoice         play(녹음), stop()
+// o.timers, o.now   setTimeout/clearTimeout, 현재 시각(ms)
+// o.confirm(문구)   예/아니요
+// o.onChange()      has()·isRecording()이 바뀌었을 수 있을 때
+// o.onMessage(문구, ms)  안내 문구
+// 바깥에서 원본 오디오가 재생을 시작할 때마다 originalStarted()를 부른다
+function ytcardsRecording(o) {
+  "use strict";
+  var S = o.sentences, queue = o.queue, mic = o.mic, store = o.store, myVoice = o.myVoice, timers = o.timers;
+  var onChange = o.onChange || function () {};
+  var onMessage = o.onMessage || function () {};
+  var MIC_IDLE_MS = 5 * 60 * 1000; // 녹음하지 않고 이만큼 지나면 마이크를 닫는다 (권한을 다시 묻지 않게 그동안 열어 둔다)
+  var COMPARE_PAUSE = 0.4; // 비교 듣기: 원본과 내 녹음 사이 (초)
+  var MIN_REC_MS = 500; // 이보다 짧은 녹음은 잘못 누른 것으로 보고 버린다
+
+  var recs = {}; // 문장 id → 녹음. 문장마다 최신 하나만 둔다
+  var rec = null; // 녹음 중: {i, startedAt}
+  var holding = false;
+  var micOpen = false;
+  var recStopTimer = null, micIdleTimer = null;
+
+  function msg(text, ms) { onMessage(text, ms || 2500); }
+  function has(i) { return !!recs[S[i].id]; }
+  function isRecording() { return rec != null; }
+
+  function openMic() {
+    if (micOpen) return Promise.resolve();
+    return mic.open().then(function () { micOpen = true; });
+  }
+  function releaseMic() {
+    timers.clearTimeout(micIdleTimer);
+    if (!micOpen) return;
+    mic.close();
+    micOpen = false;
+  }
+  function closeMicLater() {
+    timers.clearTimeout(micIdleTimer);
+    micIdleTimer = timers.setTimeout(releaseMic, MIC_IDLE_MS);
+  }
+
+  function startRecording() {
+    var i = queue.current();
+    // 스피커 소리가 섞이지 않게 재생을 멈추고 녹음한다
+    queue.stop();
+    myVoice.stop();
+    openMic().then(function () {
+      timers.clearTimeout(micIdleTimer);
+      // 처음 권한을 묻는 동안 손을 뗐으면 녹음하지 않는다
+      if (!holding) {
+        msg("마이크가 준비됐습니다 — 누른 채로 말하세요");
+        closeMicLater();
+        return;
+      }
+      mic.start();
+      rec = { i: i, startedAt: o.now() };
+      // 계속 누르고 있어도 문장 길이 × 2 ÷ 속도 + 2초 뒤에 멈춘다
+      var limit = ((S[i].end - S[i].start) * 2 / queue.rate() + 2) * 1000;
+      recStopTimer = timers.setTimeout(stopRecording, limit);
+      onChange();
+    }).catch(function (text) {
+      msg(text, 8000);
+    });
+  }
+  function stopRecording() {
+    timers.clearTimeout(recStopTimer);
+    if (!rec) return;
+    var r = rec;
+    rec = null;
+    onChange();
+    mic.stop().then(function (blob) {
+      closeMicLater();
+      if (o.now() - r.startedAt < MIN_REC_MS) {
+        msg("누른 채로 말하고, 다 말하면 떼세요");
+        return;
+      }
+      save(r.i, blob);
+    });
+  }
+  function holdStart() {
+    if (holding) return;
+    holding = true;
+    startRecording();
+  }
+  function holdEnd() {
+    if (!holding) return;
+    holding = false;
+    stopRecording();
+  }
+
+  // 저장하고 바로 원본 → 내 녹음을 들려준다
+  function save(i, blob) {
+    if (!blob.size) {
+      msg("녹음된 소리가 없습니다");
+      return;
+    }
+    var id = S[i].id;
+    recs[id] = blob;
+    onChange();
+    store.save(id, blob).then(function (ok) {
+      if (!ok) msg("녹음은 이 탭을 닫으면 사라집니다");
+    });
+    compareAt(i);
+  }
+  function remove() {
+    var id = S[queue.current()].id;
+    if (!recs[id]) return;
+    delete recs[id];
+    onChange();
+    store.remove(id);
+  }
+  function clearAll() {
+    if (!Object.keys(recs).length) {
+      msg("지울 녹음이 없습니다");
+      return;
+    }
+    if (!o.confirm("이 영상의 녹음을 모두 지울까요?")) return;
+    recs = {};
+    onChange();
+    store.clear();
+  }
+
+  // 비교 듣기: 원본 문장 → 잠깐 쉼 → 내 녹음
+  function compare() { compareAt(queue.current()); }
+  function compareAt(i) {
+    var id = S[i].id;
+    if (!recs[id]) {
+      msg("이 문장은 녹음이 없습니다 — 🎙을 누른 채로 말하세요");
+      return;
+    }
+    stopRecording();
+    queue.playSentence(i, {
+      pauseAfter: COMPARE_PAUSE,
+      then: function () {
+        myVoice.stop();
+        myVoice.play(recs[id]);
+      },
+    });
+  }
+  // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게)
+  function originalStarted() {
+    myVoice.stop();
+    stopRecording();
+  }
+
+  store.loadAll().then(function (all) {
+    for (var id in all) recs[id] = all[id];
+    onChange();
+  });
+
+  return {
+    holdStart: holdStart, holdEnd: holdEnd, compare: compare, remove: remove, clearAll: clearAll,
+    originalStarted: originalStarted,
+    has: has, isRecording: isRecording,
+  };
+}
+
+// 녹음 저장소: IndexedDB에 "<영상 주소>#<문장 id>" 키로 둔다. 학습 화면과 웹앱(영상 목록)이 함께 쓴다.
+// IndexedDB를 못 쓰면 읽기는 비어 있고, save는 false를 돌려준다
+function ytcardsRecordingStore(url) {
+  "use strict";
+  // ytcards 웹앱과 같은 주소(github.io)에 올려도 녹음이 섞이지 않게 DB 이름을 다르게 둔다
+  var REC_DB = "talkclips-recordings", REC_STORE = "rec";
+  var prefix = url + "#";
+  // 영상마다 저장소를 만들어도 DB는 한 번만 연다
+  if (!ytcardsRecordingStore.db) {
+    ytcardsRecordingStore.db = new Promise(function (resolve) {
+      try {
+        var req = indexedDB.open(REC_DB, 1);
+        req.onupgradeneeded = function () { req.result.createObjectStore(REC_STORE); };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+  function dbDo(mode, fn) {
+    return ytcardsRecordingStore.db.then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(REC_STORE, mode);
+        var req = fn(tx.objectStore(REC_STORE));
+        tx.oncomplete = function () { resolve(req && req.result); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    }).catch(function () { return null; });
+  }
+  function thisVideo() { return IDBKeyRange.bound(prefix, prefix + "\uffff"); }
+
+  return {
+    loadAll: function () {
+      return dbDo("readonly", function (s) { return s.getAll(thisVideo()); }).then(function (blobs) {
+        return dbDo("readonly", function (s) { return s.getAllKeys(thisVideo()); }).then(function (keys) {
+          var all = {};
+          (keys || []).forEach(function (key, k) { all[key.slice(prefix.length)] = blobs[k]; });
+          return all;
+        });
+      });
+    },
+    save: function (id, blob) {
+      return dbDo("readwrite", function (s) { return s.put(blob, prefix + id); }).then(function (ok) { return ok !== null; });
+    },
+    remove: function (id) { return dbDo("readwrite", function (s) { return s.delete(prefix + id); }); },
+    clear: function () { return dbDo("readwrite", function (s) { return s.delete(thisVideo()); }); },
+    // 이 영상의 녹음 수 (못 읽으면 0)
+    count: function () {
+      return dbDo("readonly", function (s) { return s.count(thisVideo()); }).then(function (n) { return n || 0; });
+    },
+  };
+}
+
+// 브라우저 adapter. url은 영상 주소, recAudio는 내 녹음을 재생할 <audio>
+function ytcardsRecordingBrowser(url, recAudio) {
+  "use strict";
+  var store = ytcardsRecordingStore(url);
+
+  function micError(e) {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      return "이 방식(" + location.protocol.replace(":", "") + ")으로 연 페이지에서는 브라우저가 마이크를 막습니다 — 제목(ⓘ)의 진단 정보를 확인하세요";
+    }
+    if (e && e.name === "NotAllowedError") {
+      return "마이크 권한이 거부되었습니다 — Android 설정의 Chrome 마이크 권한과 Chrome 설정 › 사이트 설정 › 마이크를 확인하세요" +
+        (location.protocol === "https:" ? "" : ". 권한 창이 뜨지 않았다면 파일로 연 페이지라 막힌 것입니다");
+    }
+    if (e && e.name === "NotFoundError") return "마이크를 찾을 수 없습니다";
+    return "마이크를 열지 못했습니다" + (e && e.name ? " (" + e.name + (e.message ? ": " + e.message : "") + ")" : "");
+  }
+  function recMimeType() {
+    var types = ["audio/webm;codecs=opus", "audio/mp4"];
+    for (var k = 0; k < types.length; k++) if (MediaRecorder.isTypeSupported(types[k])) return types[k];
+    return "";
+  }
+  var stream = null, recorder = null, chunks = [];
+  var mic = {
+    open: function () {
+      if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(micError(null));
+      // 통화용 음성 처리를 끈다. 켜 두면 Android Chrome이 통화 모드로 바뀌어 볼륨 버튼이 통화 음량을 맡고
+      // (최솟값이 0이 아님) 소리를 끌 수 없다. 녹음 중에는 재생을 멈추므로 에코 제거도 필요 없다
+      var constraints = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+      return navigator.mediaDevices.getUserMedia(constraints).then(
+        function (s) { stream = s; },
+        function (e) { throw micError(e); }
+      );
+    },
+    start: function () {
+      try {
+        var type = recMimeType();
+        recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      } catch (e) {
+        throw micError(e);
+      }
+      chunks = [];
+      recorder.ondataavailable = function (ev) { if (ev.data.size) chunks.push(ev.data); };
+      recorder.start();
+    },
+    stop: function () {
+      var r = recorder, got = chunks;
+      recorder = null;
+      return new Promise(function (resolve) {
+        r.onstop = function () { resolve(new Blob(got, { type: r.mimeType })); };
+        r.stop();
+      });
+    },
+    close: function () {
+      if (!stream) return;
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    },
+  };
+
+  var recUrl = null;
+  var myVoice = {
+    play: function (blob) {
+      recUrl = URL.createObjectURL(blob);
+      recAudio.src = recUrl;
+      // 시작하기 전에 stop()으로 멈추면 거부되는 Promise (정상 흐름)
+      var p = recAudio.play();
+      if (p && p.catch) p.catch(function () {});
+    },
+    stop: function () {
+      recAudio.pause();
+      if (recUrl) {
+        URL.revokeObjectURL(recUrl);
+        recUrl = null;
+      }
+    },
+  };
+
+  return { mic: mic, store: store, myVoice: myVoice };
+}
+
+// 클립 뷰어. viewer.html은 파일에 든 계획으로, 웹앱은 저장소에서 꺼낸 계획으로 부른다 (스크립트 끝의 BOOT 자리)
+function talkclipsViewer(PLAN) {
+const FORMAT = 1;
+const TICK_MS = 50;           // 재생 위치 확인 간격: 클립·문장 끝에서 멈추는 오차를 정한다 (YouTube 플레이어는 timeupdate가 없다)
+const NEXT_GAP_MS = 700;      // 이어 보기에서 클립 사이 쉬는 시간
+const DRIFT_SECONDS = 1.5;    // 클립 범위에서 이만큼 벗어나면 사용자가 직접 옮긴 것으로 본다
+const SEEK_SETTLE_MS = 3000;  // seekTo 뒤 getCurrentTime이 새 위치를 돌려줄 때까지 기다리는 최대 시간
+const TAIL = 0.15;            // 재생 목록(queue.js)의 문장 끝 여유. 클립 끝에서 멈추게 마지막 문장 끝에서 미리 뺀다
+const RESTART_SECONDS = 1.5;  // ↑: 문장을 이만큼 넘게 들었으면 이전 문장 대신 그 문장 처음으로
+// [뷰어 재생 방식, 이름, 재생 목록의 재생 방식]
+const MODES = [
+  ["one", "한 문장", "one"],
+  ["loop", "한 문장 반복", "loop"],
+  ["clip", "클립 한 번", "cont"],
+  ["cliploop", "클립 반복", "all"],
+  ["next", "이어 보기", "cont"],  // 클립 끝에서 멈춘 뒤 다음 클립으로 (onRangeEnd)
+];
+const RATES = [0.75, 0.9, 1, 1.25, 1.5];
+const PLAY_PATH = "M7 4.5v15L19.5 12z";
+const PAUSE_PATH = "M6 5h4v14H6zm8 0h4v14h-4z";
+const REPLAY_PATH = "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z";
+
+const $ = (id) => document.getElementById(id);
+const clips = PLAN.clips;
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const store = { get: (k) => localStorage.getItem(`talkclips:${k}`), set: (k, v) => localStorage.setItem(`talkclips:${k}`, v) };
+
+// 클립마다 재생 목록이 쓰는 문장 [{start, end, text, ko}]. 문장 정보가 없는 예전 계획이면 자막 줄로 대신한다
+const S = clips.map((c) => {
+  // id: 녹음 저장 키. 예전 계획(문장 id 없음)은 시작 시각으로 대신한다
+  const ss = (c.sentences || c.cues).map(([start, end, text, ko, id]) => ({ start, end, text, ko: ko || "", id: id ?? `t${Math.round(start * 10)}` }));
+  const last = ss[ss.length - 1];
+  last.end = Math.max(last.start, c.end - TAIL);
+  return ss;
+});
+
+let player = null;    // YouTube 플레이어
+let media = null;     // YouTube 플레이어를 <audio>처럼 감싼 것 (재생 목록이 쓴다)
+let ready = false;
+let queue = null;     // 지금 클립의 재생 목록
+let current = null;   // 지금 클립 번호 (null이면 자유 재생: 영상에서 직접 옮긴 뒤)
+// 예전 뷰어는 "mode"에 one(클립 하나)·all(이어 보기)을 저장했다. 뜻이 달라져 다른 키를 쓴다
+let mode = MODES.some((m) => m[0] === store.get("playmode")) ? store.get("playmode") : "clip";
+let rate = RATES.includes(+store.get("rate")) ? +store.get("rate") : 1;
+const hasKo = S.some((ss) => ss.some((s) => s.ko));  // 번역 없이 만든 계획이면 번역 표시를 숨긴다
+// 보기 설정 (켜고 끄는 것): 영상 아래 자막, 한국어 번역, 클립 요약, 재생 중인 문장 따라 스크롤
+const prefs = { caption: true, ko: true, summary: true, follow: true, ...JSON.parse(store.get("prefs") || "{}") };
+let nextTimer = null;
+let shownSentence = "";  // 강조 중인 문장 "클립:문장"
+const sentEls = [];      // sentEls[클립][문장]
+// 녹음은 모든 클립의 문장을 이어 붙인 순번으로 다룬다: flat[순번] = {i: 클립, k: 문장, id, start, end}
+const flat = [];
+const flatIndex = S.map((ss, i) => ss.map((s, k) => flat.push({ i, k, id: s.id, start: s.start, end: s.end }) - 1));
+let recording = null;
+// 클립 끝에서 멈춘 기록 (오차 측정용): {clip, end, at}
+window.__stops = [];
+window.__state = () => ({ ready, current, mode, rate, sentence: shownSentence, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording() });
+// 브라우저 확인(tests/browser)용
+window.__tc = { plan: PLAN, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r), syncHeights: () => syncHeights() };
+
+// YouTube 플레이어를 재생 목록이 아는 모양(currentTime, paused, playbackRate, play, pause)으로 감싼다.
+// - seekTo 직후 getCurrentTime은 잠깐 예전 위치를 돌려준다: 새 위치에 닿을 때까지 옮긴 위치를 대신 돌려준다
+// - 재생 상태는 BUFFERING을 거치므로, 마지막으로 시킨 일(재생/멈춤)로 paused를 정하고 플레이어 상태로 맞춘다
+function wrapPlayer(p) {
+  let wantPlay = false;
+  let seek = null;  // {t, at}
+  return {
+    get currentTime() {
+      const t = p.getCurrentTime();
+      if (seek && (Math.abs(t - seek.t) < 1 || performance.now() - seek.at > SEEK_SETTLE_MS)) seek = null;
+      return seek ? seek.t : t;
+    },
+    set currentTime(t) { seek = { t, at: performance.now() }; p.seekTo(t, true); },
+    get paused() { return !wantPlay; },
+    get playbackRate() { return p.getPlaybackRate(); },
+    set playbackRate(r) { p.setPlaybackRate(r); },
+    play() { wantPlay = true; p.playVideo(); },
+    pause() { wantPlay = false; p.pauseVideo(); },
+    seeking() { return seek !== null; },
+    // 영상의 재생·멈춤 버튼을 직접 눌렀을 때
+    stateChanged(s) {
+      if (s === YT.PlayerState.PLAYING) wantPlay = true;
+      else if (s === YT.PlayerState.PAUSED || s === YT.PlayerState.ENDED) wantPlay = false;
+    },
+  };
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function init() {
+  if (!PLAN || PLAN.format > FORMAT) {
+    document.body.textContent = "이 뷰어가 읽을 수 없는 계획 파일입니다.";
+    return;
+  }
+  document.title = `${PLAN.title} · 클립 ${clips.length}개`;
+  $("title").textContent = PLAN.title;
+  const yt = el("a", "", "YouTube");
+  yt.href = PLAN.url; yt.target = "_blank"; yt.rel = "noopener";
+  const total = clips.reduce((a, c) => a + c.duration, 0);
+  $("meta").append(el("span", "", `클립 ${clips.length}개 · ${fmt(total)}`), el("span", "", `원본 ${fmt(PLAN.duration)}`),
+    el("span", "", `자막 출처 ${PLAN.transcript_source}`), yt);
+
+  const script = $("script");
+  clips.forEach((c, i) => {
+    const sec = el("section", "clip");
+    sec.dataset.i = i;
+    const head = el("div", "clip-head");
+    head.append(el("span", "rank", c.rank), el("h2", "", c.title_ko || c.title),
+      el("span", "dur", `${Math.round(c.duration)}초 · ${fmt(c.start)}`));
+    head.addEventListener("click", () => playClip(i));
+    const why = el("details", "why");
+    why.innerHTML = "<summary>원제·고른 이유</summary><dl><dt>원제</dt><dd></dd><dt>핵심 문장</dt><dd></dd><dt>고른 이유</dt><dd></dd></dl>";
+    const dd = why.querySelectorAll("dd");
+    dd[0].textContent = c.title; dd[1].textContent = c.hook; dd[2].textContent = c.reason;
+    const sents = el("div", "sents");
+    sentEls[i] = S[i].map((s, k) => {
+      const e = el("span", "sent", s.text);
+      e.dataset.k = k;
+      e.addEventListener("click", () => playSentence(i, k));
+      sents.append(e);
+      if (s.ko) {
+        const ko = el("span", "ko-line", s.ko);
+        ko.addEventListener("click", () => playSentence(i, k));
+        sents.append(ko);
+      }
+      return e;
+    });
+    sec.append(head, el("p", "summary", c.summary_ko || ""), why, sents);
+    script.append(sec);
+  });
+
+  $("play").onclick = togglePlay;
+  $("prev").onclick = () => stepSentence(-1);
+  $("next").onclick = () => stepSentence(1);
+  $("cprev").onclick = () => step(-1);
+  $("cnext").onclick = () => step(1);
+  $("mode-btn").onclick = cycleMode;
+  $("rate-btn").onclick = cycleRate;
+  document.querySelectorAll("[data-pref]").forEach((b) => { b.onclick = () => togglePref(b.dataset.pref); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key === "v" || e.key === "V") && !e.repeat) { recording.holdStart(); return; }
+    if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowUp") { e.preventDefault(); stepSentence(-1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); stepSentence(1); }
+    else if (e.key === "r" || e.key === "R") cycleMode();
+    else if (e.key === "s" || e.key === "S") cycleRate();
+    else if (e.key === "c" || e.key === "C") recording.compare();
+    else if (e.key === "t" || e.key === "T") togglePref("ko");
+  });
+  document.addEventListener("keyup", (e) => { if (e.key === "v" || e.key === "V") recording.holdEnd(); });
+  // 마우스로 누른 버튼에 포커스가 남으면 Space가 그 버튼을 다시 눌러 단축키와 겹친다
+  document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && e.detail > 0) b.blur(); });
+  setupRecording();
+  setMode(mode);
+  setRate(rate);
+  applyPrefs();
+  updateOrigLink();
+  renderPos();
+  window.addEventListener("resize", syncHeights);
+
+  if (location.protocol === "file:") {
+    notice("파일로 열면 YouTube 임베드가 재생되지 않습니다 (오류 153). <code>talkclips view</code>로 여세요.");
+  }
+  if (PLAN.embeddable === false) {
+    notice("업로더가 임베드 재생을 막은 영상입니다. 원본에서 보거나 <code>talkclips render</code>로 mp4를 만드세요.");
+  }
+
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  document.head.append(s);
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("yt", {
+    videoId: PLAN.video_id,
+    playerVars: { playsinline: 1, rel: 0, iv_load_policy: 3, start: Math.floor(clips[0]?.start || 0), origin: location.origin },
+    events: {
+      onReady: () => {
+        media = wrapPlayer(player);
+        ready = true;
+        // 아래 자막과 겹치지 않게 YouTube 자체 자막을 끈다 (문서에 없는 API라 없으면 그냥 둔다)
+        try { player.unloadModule?.("captions"); } catch (e) {}
+        setInterval(tick, TICK_MS);
+        syncHeights();
+      },
+      onStateChange: (e) => {
+        media?.stateChanged(e.data);
+        // 원본을 재생하면 내 녹음 재생과 녹음을 멈춘다 (스피커 소리가 녹음되지 않게)
+        if (e.data === YT.PlayerState.PLAYING) recording.originalStarted();
+        if (e.data === YT.PlayerState.ENDED) queue?.ended();
+        renderControls();
+      },
+      onError: (e) => notice(`YouTube 재생 오류 (${e.data}). 101·150은 임베드가 막힌 영상입니다.`),
+    },
+  });
+};
+
+function notice(html) { $("notice").innerHTML = html; }
+
+// 영상 칸·컨트롤러 높이를 CSS에 알려 준다 (문장이 그 뒤에 가리지 않게 스크롤 여백을 잡는다)
+function syncHeights() {
+  const st = document.body.style, box = $("video-box");
+  const side = getComputedStyle(box).position === "fixed";  // 가로 화면: 영상이 왼쪽 칸에 고정
+  st.setProperty("--player-h", $("controller").offsetHeight + "px");
+  st.setProperty("--video-h", side ? "0px" : box.offsetHeight + "px");
+  st.setProperty("--left-w", side ? box.offsetWidth + "px" : "0px");
+}
+
+function applyPrefs() {
+  document.body.classList.toggle("show-caption", prefs.caption);
+  document.body.classList.toggle("show-summary", prefs.summary);
+  document.body.classList.toggle("show-ko", prefs.ko);
+  document.body.classList.toggle("no-ko", !hasKo);
+  document.querySelectorAll("[data-pref]").forEach((b) => b.setAttribute("aria-pressed", String(!!prefs[b.dataset.pref])));
+  syncHeights();
+}
+
+function togglePref(k) {
+  prefs[k] = !prefs[k];
+  store.set("prefs", JSON.stringify(prefs));
+  applyPrefs();
+}
+
+function queueMode() { return MODES.find((m) => m[0] === mode)[2]; }
+
+// 클립 i를 지금 클립으로 삼는다: 그 클립의 문장으로 재생 목록을 새로 만들고 클립 범위 안에서만 재생하게 한다
+function useClip(i) {
+  clearTimeout(nextTimer);
+  if (current === i && queue) return;
+  queue?.setRange(null);  // 예전 재생 목록이 쉬는 구간 뒤 되돌아가지 않게
+  current = i;
+  queue = ytcardsQueue({
+    sentences: S[i], audio: media, timers: window, mode: queueMode(), rate,
+    onActive: (k, scroll) => showSentence(i, k, scroll),
+    onPlayingChange: renderControls,
+    onRangeEnd: () => clipEnded(i),
+  });
+  queue.setRange({ from: 0, to: S[i].length - 1 });
+  document.querySelectorAll(".clip").forEach((e) => e.classList.toggle("current", +e.dataset.i === i));
+  updateOrigLink();
+}
+
+// 영상에서 직접 다른 곳으로 옮겼다: 클립 재생을 그만두고 자유롭게 보게 둔다 (영상은 멈추지 않는다)
+function release() {
+  clearTimeout(nextTimer);
+  queue?.setRange(null);
+  queue = null;
+  current = null;
+  document.querySelectorAll(".clip.current").forEach((e) => e.classList.remove("current"));
+  showSentence(null, -1);
+  updateOrigLink();
+}
+
+function playClip(i) {
+  if (!ready || i < 0 || i >= clips.length) return;
+  useClip(i);
+  queue.playAt(0, true);
+}
+
+function playSentence(i, k) {
+  if (!ready) return;
+  useClip(i);
+  queue.playAt(k, true);
+}
+
+function clipEnded(i) {
+  window.__stops.push({ clip: i, end: clips[i].end, at: media.currentTime });
+  if (mode === "next" && i + 1 < clips.length) nextTimer = setTimeout(() => playClip(i + 1), NEXT_GAP_MS);
+}
+
+function step(d) {
+  const base = current ?? clipAt(media?.currentTime ?? 0) ?? (d > 0 ? -1 : clips.length);
+  playClip(Math.max(0, Math.min(clips.length - 1, base + d)));
+}
+
+// 문장 단위 이동. 클립 처음/끝을 넘으면 이웃 클립의 마지막/첫 문장으로 간다
+function stepSentence(d) {
+  if (!ready) return;
+  const t = media.currentTime;
+  if (current === null) {
+    const i = clipAt(t);
+    if (i === null) { step(d); return; }
+    useClip(i);
+    queue.tick();
+  }
+  const i = current, ss = S[i], k = queue.current();
+  // ↑: 문장 중간(RESTART_SECONDS 넘게 지남)이면 그 문장 처음으로 (음악 플레이어의 '이전 곡'처럼)
+  if (d < 0 && t - ss[k].start > RESTART_SECONDS) { queue.playAt(k, true); return; }
+  const to = k + d;
+  if (to < 0) { if (i > 0) playSentence(i - 1, S[i - 1].length - 1); else queue.playAt(0, true); }
+  else if (to >= ss.length) { if (i + 1 < clips.length) playSentence(i + 1, 0); else queue.playAt(ss.length - 1, true); }
+  else queue.playAt(to, true);
+}
+
+function togglePlay() {
+  if (!ready) return;
+  clearTimeout(nextTimer);
+  if (queue) queue.toggle();
+  else if (media.paused) playClip(clipAt(media.currentTime) ?? 0);
+  else media.pause();
+}
+
+function setMode(m) {
+  mode = m;
+  store.set("playmode", m);
+  $("mode-btn").textContent = MODES.find((x) => x[0] === m)[1];
+  if (m !== "next") clearTimeout(nextTimer);
+  queue?.setMode(queueMode());
+}
+
+function cycleMode() {
+  const k = MODES.findIndex((m) => m[0] === mode);
+  setMode(MODES[(k + 1) % MODES.length][0]);
+}
+
+function setRate(r) {
+  rate = r;
+  store.set("rate", r);
+  $("rate-btn").textContent = `${r % 1 ? r : r.toFixed(1)}×`;  // 1.0×, 0.75×, 1.25×
+  if (queue) queue.setRate(r);
+  else if (media) media.playbackRate = r;
+}
+
+function cycleRate() { setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); }
+
+function sentenceAt(i, t) {
+  let k = 0;
+  while (k + 1 < S[i].length && t >= S[i][k + 1].start - 0.05) k++;
+  return k;
+}
+
+function clipAt(t) {
+  const i = clips.findIndex((c) => t >= c.start - 0.05 && t <= c.end + 0.05);
+  return i < 0 ? null : i;
+}
+
+// 지금 문장을 강조하고, 재생 중이면 따라 스크롤한다 (자동 스크롤을 켰을 때)
+function showSentence(i, k, scroll) {
+  const key = k < 0 ? "" : `${i}:${k}`;
+  if (key === shownSentence) return;
+  shownSentence = key;
+  document.querySelectorAll(".sent.active").forEach((e) => e.classList.remove("active"));
+  renderPos();
+  renderRec();
+  if (k < 0) return;
+  const e = sentEls[i][k];
+  e.classList.add("active");
+  if (scroll && prefs.follow) e.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function renderPos() {
+  const k = shownSentence ? +shownSentence.split(":")[1] : null;
+  $("pos").textContent = current === null ? `클립 ${clips.length}개`
+    : `클립 ${current + 1}/${clips.length} · 문장 ${k === null ? "-" : k + 1}/${S[current].length}`;
+}
+
+function tick() {
+  const t = media.currentTime;
+  if (current !== null) {
+    const c = clips[current];
+    if (!media.seeking() && (t < c.start - DRIFT_SECONDS || t > c.end + DRIFT_SECONDS)) release();
+    else queue.tick();
+  }
+
+  // 자막: 지금 클립(없으면 지금 위치가 속한 클립)의 자막 줄
+  const ci = current ?? clipAt(t);
+  const cue = ci === null ? null : clips[ci].cues.find(([a, b]) => t >= a - 0.1 && t <= b + 0.3);
+  const text = cue ? cue[2] : "";
+  if ($("caption").textContent !== text) $("caption").textContent = text;
+  // 한국어 자막: 지금 문장(재생 목록의 현재 문장, 자유 재생이면 지금 위치의 문장)의 번역
+  const k = ci === null ? -1 : current !== null ? queue.current() : sentenceAt(ci, t);
+  const ko = k < 0 ? "" : S[ci][k].ko;
+  if ($("caption-ko").textContent !== ko) $("caption-ko").textContent = ko;
+
+  const c = ci === null ? null : clips[ci];
+  const p = c ? Math.min(1, Math.max(0, (t - c.start) / (c.end - c.start))) : 0;
+  $("progress").style.width = `${p * 100}%`;
+  $("time").textContent = c ? `${fmt(Math.max(0, t - c.start))} / ${fmt(c.duration)}` : fmt(t);
+  renderControls();
+}
+
+// ---- 문장별 녹음: 녹음 흐름은 recording.js(ytcards)가 정하고, 여기서는 버튼·🎙 표시·안내를 그린다 ----
+// recording.js가 쓰는 재생 목록 모양 (current, stop, playSentence, rate). 문장 번호는 flat 순번
+const recQueue = {
+  current() {
+    const t = media ? media.currentTime : 0;
+    const i = current ?? clipAt(t) ?? 0;
+    return flatIndex[i][current !== null && queue ? queue.current() : sentenceAt(i, t)];
+  },
+  stop() {
+    clearTimeout(nextTimer);
+    if (queue) queue.stop();
+    else media?.pause();
+  },
+  playSentence(n, opts) {
+    if (!ready) return;
+    const f = flat[n];
+    useClip(f.i);
+    queue.playSentence(f.k, opts);
+  },
+  rate() { return rate; },
+};
+let msgTimer = null;
+function flash(text, ms) {
+  $("toast").textContent = text;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { $("toast").textContent = ""; }, ms || 2500);
+}
+let wasRecording = false;
+function setupRecording() {
+  const dev = ytcardsRecordingBrowser(`https://youtu.be/${PLAN.video_id}`, $("rec-audio"));
+  recording = ytcardsRecording({
+    sentences: flat, queue: recQueue, mic: dev.mic, store: dev.store, myVoice: dev.myVoice,
+    timers: window, now: Date.now, confirm: (text) => confirm(text),
+    onChange: () => {
+      flat.forEach((f, n) => sentEls[f.i][f.k].classList.toggle("has-rec", recording.has(n)));
+      const on = recording.isRecording();
+      if (on !== wasRecording && navigator.vibrate) navigator.vibrate(on ? 30 : 15);
+      wasRecording = on;
+      renderRec();
+    },
+    onMessage: flash,
+  });
+  const btn = $("rec-btn");
+  // 누르는 동안 녹음 (손가락이 버튼 밖으로 나가도 뗄 때까지 유지)
+  btn.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    btn.setPointerCapture(e.pointerId);
+    recording.holdStart();
+  });
+  btn.addEventListener("pointerup", () => recording.holdEnd());
+  btn.addEventListener("pointercancel", () => recording.holdEnd());
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  $("cmp-btn").onclick = () => recording.compare();
+  $("rec-del").onclick = () => recording.remove();
+  $("rec-clear").onclick = () => recording.clearAll();
+  // 녹음이 안 될 때 원인을 찾을 수 있게 (마이크는 https 또는 localhost에서만 열린다)
+  const ok = window.isSecureContext && !!navigator.mediaDevices && !!window.MediaRecorder;
+  $("diag").textContent = `녹음 ${ok ? "가능" : "불가"} · 안전한 페이지 ${window.isSecureContext ? "예" : "아니요"} (${location.protocol.replace(":", "")})`;
+}
+function renderRec() {
+  if (!recording) return;
+  const has = recording.has(recQueue.current());
+  $("cmp-btn").disabled = !has;
+  $("rec-del").disabled = !has;
+  const on = recording.isRecording();
+  $("rec-btn").setAttribute("aria-pressed", String(on));
+  $("rec-btn").textContent = on ? "● 녹음 중" : "🎙 말하기";
+}
+
+function renderControls() {
+  if (!ready) return;
+  const playing = queue ? queue.isPlaying() : !media.paused;
+  const atEnd = !playing && current !== null && media.currentTime >= clips[current].end - TAIL - 0.05;
+  const [d, label] = playing ? [PAUSE_PATH, "일시정지"] : atEnd ? [REPLAY_PATH, "다시 재생"] : [PLAY_PATH, "재생"];
+  if ($("play-icon").getAttribute("d") !== d) {
+    $("play-icon").setAttribute("d", d);
+    $("play").setAttribute("aria-label", label);
+  }
+}
+
+function updateOrigLink() {
+  const t = current === null ? 0 : Math.floor(clips[current].start);
+  $("orig").href = `https://youtu.be/${PLAN.video_id}${t ? `?t=${t}` : ""}`;
+}
+
+init();
+}
+// ==== 클립 계획 읽기 ====
+// webapp.py가 웹앱 스크립트 앞에 끼워 넣는다. 가져오는 파일은 talkclips plan이 만든 viewer.html 또는 plan.json.
+// 이미 휴대폰에 옮겨 둔 예전 viewer.html도 계속 읽어야 하므로, 아래 표식(<script id="plan">)을 바꾸면 예전 파일을 못 읽는다
+// (tests/js/plan_page.test.mjs가 viewer.py로 만든 파일 모양을 확인한다).
+//
+// text: 파일 내용, maxFormat: 읽을 수 있는 가장 높은 계획 형식 버전
+// 돌려주는 값: 계획. 읽을 수 없으면 안내 문구를 담은 Error를 던진다
+function talkclipsReadPlan(text, maxFormat) {
+  "use strict";
+  var json = text.trim();
+  if (json.charAt(0) !== "{") {
+    var m = text.match(/<script id="plan" type="application\/json">([\s\S]*?)<\/script>/);
+    if (!m) throw new Error("talkclips 뷰어(viewer.html)나 plan.json이 아닙니다");
+    json = m[1];
+  }
+  var plan;
+  try {
+    plan = JSON.parse(json);
+  } catch (e) {
+    throw new Error("계획을 읽지 못했습니다");
+  }
+  // 웹앱 index.html처럼 계획 자리가 비어 있으면(null) 가져올 파일이 아니다
+  if (!plan) throw new Error("talkclips 뷰어(viewer.html)나 plan.json이 아닙니다");
+  if (!plan.video_id || !Array.isArray(plan.clips) || !plan.clips.length) throw new Error("계획 형식이 맞지 않습니다");
+  if ((plan.format || 1) > maxFormat) {
+    throw new Error("앱보다 새 버전의 계획입니다. 앱을 완전히 닫았다가 다시 열어 새 버전으로 바꾼 뒤 가져오세요");
+  }
+  return plan;
+}
+
+// ==== 웹앱: 영상 목록·가져오기 ====
+// webapp.py가 viewer.html 스크립트 끝(talkclipsViewer 정의 뒤)에 plan_page.js와 함께 끼워 넣는다.
+// ytcards 웹앱(webapp_app.js)과 같은 흐름이다. 다른 점: 영상 파일이 없고(YouTube에서 재생) 계획만 저장한다.
+// 가져온 계획은 이 브라우저의 IndexedDB에만 저장되고 어디로도 전송되지 않는다.
+// 주소에 ?v=<영상 id>가 있으면 그 영상의 클립 화면을, 없으면 목록을 보여 준다.
+// 영상을 바꿀 때는 페이지를 새로 연다 (클립 화면이 문서 전체에 이벤트를 걸기 때문)
+(function () {
+  "use strict";
+  // ytcards 웹앱과 같은 주소(github.io)에 올려도 섞이지 않게 이름을 다르게 둔다
+  var DB_NAME = "talkclips-app";
+  // 읽을 수 있는 계획 형식 버전. 빌드할 때 viewer.py의 PLAN_FORMAT으로 채운다
+  var MAX_FORMAT = 1;
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+  // plans: {id: 영상 id, title, plan, clips, seconds, addedAt, openedAt}
+  var appDb = new Promise(function (resolve, reject) {
+    var req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore("plans", { keyPath: "id" }); };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error); };
+  });
+  function run(mode, fn) {
+    return appDb.then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var t = db.transaction("plans", mode);
+        var req = fn(t.objectStore("plans"));
+        t.oncomplete = function () { resolve(req ? req.result : undefined); };
+        t.onerror = t.onabort = function () { reject(t.error); };
+      });
+    });
+  }
+  function fmtDur(t) {
+    t = Math.round(t || 0);
+    return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+  }
+  function recUrl(id) { return "https://youtu.be/" + id; }  // 뷰어의 녹음 저장소 키와 같게
+
+  // ---- 클립 화면 ----
+  function openVideo(id) {
+    document.body.classList.add("app-study");
+    run("readonly", function (s) { return s.get(id); }).then(function (v) {
+      if (!v) {
+        location.replace("./");
+        return;
+      }
+      document.getElementById("back").hidden = false;
+      talkclipsViewer(v.plan);
+      v.openedAt = Date.now();
+      run("readwrite", function (s) { return s.put(v); });
+    });
+  }
+
+  // ---- 영상 목록 ----
+  var listEl = document.getElementById("lib-list");
+  var msgEl = document.getElementById("lib-msg");
+  var input = document.getElementById("import-input");
+
+  function showLibrary() {
+    document.body.classList.add("app-lib");
+    document.title = "talkclips";
+    renderList();
+    document.getElementById("import-btn").addEventListener("click", function () { input.click(); });
+    input.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(input.files);
+      input.value = "";
+      if (files.length) importFiles(files);
+    });
+    listEl.addEventListener("click", function (e) {
+      var del = e.target.closest("[data-del]");
+      if (del) deleteVideo(del.dataset.del, del.dataset.title);
+    });
+  }
+
+  function renderList() {
+    run("readonly", function (s) { return s.getAll(); }).then(function (videos) {
+      videos.sort(function (a, b) { return (b.openedAt || b.addedAt) - (a.openedAt || a.addedAt); });
+      return Promise.all(videos.map(function (v) { return ytcardsRecordingStore(recUrl(v.id)).count(); })).then(function (counts) {
+        listEl.textContent = "";
+        videos.forEach(function (v, k) {
+          var li = document.createElement("li");
+          li.className = "lib-item";
+          var a = document.createElement("a");
+          a.href = "?v=" + encodeURIComponent(v.id);
+          var title = document.createElement("div");
+          title.className = "lib-title";
+          title.textContent = v.title;
+          var meta = document.createElement("div");
+          meta.className = "lib-meta";
+          meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " +
+            new Date(v.addedAt).toLocaleDateString() + " 가져옴" + (counts[k] ? " · 🎙 " + counts[k] : "");
+          a.appendChild(title);
+          a.appendChild(meta);
+          var del = document.createElement("button");
+          del.className = "lib-del";
+          del.textContent = "🗑";
+          del.setAttribute("aria-label", v.title + " 삭제");
+          del.dataset.del = v.id;
+          del.dataset.title = v.title;
+          li.appendChild(a);
+          li.appendChild(del);
+          listEl.appendChild(li);
+        });
+        document.getElementById("lib-empty").hidden = videos.length > 0;
+        renderFoot();
+      });
+    });
+  }
+
+  function renderFoot() {
+    var foot = document.getElementById("lib-foot");
+    if (!navigator.storage || !navigator.storage.estimate) return;
+    Promise.all([
+      navigator.storage.estimate(),
+      navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false),
+    ]).then(function (r) {
+      foot.textContent = "저장 공간 " + ((r[0].usage || 0) / 1e6).toFixed(1) + "MB 사용 (대부분 녹음)" +
+        (r[1] ? " · 브라우저가 지우지 않도록 보호됨" : " · 저장 공간이 부족하면 브라우저가 지울 수 있음");
+    });
+  }
+
+  function importFiles(files) {
+    msgEl.textContent = "가져오는 중…";
+    var done = [], failed = [];
+    var chain = Promise.resolve();
+    files.forEach(function (f) {
+      chain = chain.then(function () { return f.text(); }).then(function (text) {
+        var plan = talkclipsReadPlan(text, MAX_FORMAT);
+        var v = {
+          id: plan.video_id, title: plan.title, plan: plan, clips: plan.clips.length,
+          seconds: plan.clips.reduce(function (a, c) { return a + c.duration; }, 0),
+          addedAt: Date.now(), openedAt: 0,
+        };
+        return run("readwrite", function (s) { return s.put(v); }).then(function () { done.push(v.title); });
+      }).catch(function (e) {
+        failed.push(f.name + " — " + e.message);
+      });
+    });
+    return chain.then(function () {
+      // 설치한 앱은 대개 허용된다. 허용되면 저장 공간이 부족해도 브라우저가 지우지 않는다
+      if (done.length && navigator.storage && navigator.storage.persist) return navigator.storage.persist();
+    }).then(function () {
+      msgEl.textContent = (done.length ? done.length + "개를 가져왔습니다" : "") +
+        (failed.length ? (done.length ? "\n" : "") + "가져오지 못함:\n" + failed.join("\n") : "");
+      renderList();
+    });
+  }
+
+  function deleteVideo(id, title) {
+    if (!confirm("‘" + title + "’ 계획과 녹음을 지울까요?")) return;
+    run("readwrite", function (s) { return s.delete(id); }).then(function () {
+      return ytcardsRecordingStore(recUrl(id)).clear();
+    }).then(function () {
+      msgEl.textContent = "‘" + title + "’을 지웠습니다";
+      renderList();
+    });
+  }
+
+  var openId = new URLSearchParams(location.search).get("v");
+  if (openId) openVideo(openId);
+  else showLibrary();
+})();
+
+</script>
+</body>
+</html>
