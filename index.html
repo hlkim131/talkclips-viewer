@@ -275,6 +275,65 @@ body:not(.show-summary) .summary { display: none; }
   .card-ko { font-size: 0.88rem; margin-top: 4px; }
   .ctl-pads { grid-template-rows: 40px; }
 }
+
+/* ---- 몰입 모드 (⛶, F): 영상을 화면 가득, 문장 카드와 컨트롤러를 영상 위에 겹친다.
+   Android Chrome 기준: 페이지 전체(html)를 전체 화면으로 띄운다 (영상 요소만 띄우면 그 위에 카드를 그릴 수 없다).
+   전체 화면이 안 되는 곳에서도 화면을 꽉 채운 배치는 그대로 쓴다.
+   영상 위 투명한 막(.shield)을 누르면 제목 줄·컨트롤러가 나왔다가 3초 뒤 숨는다. 숨어 있어도 카드 밀기·누르기와 🎙 말하기는 된다.
+   카드는 입이 가리지 않게 아래쪽 띠 안에만, 문장 길이만큼만 차지한다 ---- */
+.shield { display: none; }
+body.immersive {
+  background: #000;
+  --bg: #141416; --surface: #1d1d20; --text: #ececef; --muted: #a6a6ae; --line: rgba(255, 255, 255, 0.22);
+  --accent: #6d9cf5; --mark: #5a4a1a; --active-bg: rgba(109, 156, 245, 0.25); --bad: #f07070;
+}
+body.immersive #study {
+  max-width: none; --cards-h: 30vh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) var(--cards-h) auto;
+  grid-template-areas: "top" "notice" "." "cards" "ctl";
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+@supports (height: 100dvh) { body.immersive #study { --cards-h: 30dvh; } }
+body.immersive .video-box, body.immersive .shield { grid-area: 1 / 1 / -1 / -1; }
+body.immersive .video-box { align-items: center; padding: 0; }
+body.immersive .video-frame { width: min(100%, calc(100vh * 16 / 9)); border-radius: 0; }
+body.immersive.short .video-frame { width: min(100%, calc(100vh * 9 / 16)); }
+@supports (height: 100dvh) {
+  body.immersive .video-frame { width: min(100%, calc(100dvh * 16 / 9)); }
+  body.immersive.short .video-frame { width: min(100%, calc(100dvh * 9 / 16)); }
+}
+body.immersive .shield { display: block; z-index: 1; -webkit-tap-highlight-color: transparent; }
+body.immersive .top { z-index: 3; padding-top: calc(6px + env(safe-area-inset-top)); background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0)); }
+body.immersive .notice { z-index: 3; }
+/* 카드 띠: 빈 곳은 영상 막(.shield)이 눌리게 통과시키고, 카드는 띠 아래쪽에 붙인다 */
+body.immersive .cards { z-index: 2; --side: 4%; padding: 0 0 6px; pointer-events: none; }
+body.immersive .track { align-items: flex-end; }
+/* 옆 카드는 숨긴다 (영상 위에 글자가 가장자리에 걸치지 않게). 밀면 미끄러져 들어오며 나타난다 */
+body.immersive .card {
+  pointer-events: auto; max-height: 100%; opacity: 0;
+  background: rgba(16, 16, 18, 0.72); border-color: transparent; box-shadow: none;
+  padding: 8px 14px 10px;
+}
+body.immersive .card.active { opacity: 1; border-color: transparent; box-shadow: none; }
+body.immersive .card-body { margin-top: 4px; }
+body.immersive .card-en { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+body.immersive .card-ko { color: rgba(255, 255, 255, 0.8); margin-top: 4px; }
+body.immersive .player { z-index: 3; background: rgba(0, 0, 0, 0.62); border: 0; border-radius: 0; }
+body.immersive .ctl-pads { grid-template-rows: 42px; }
+/* 숨긴 상태: 제목 줄·설정 칩·재생·비교를 숨기고 진행 막대와 🎙 말하기만 (엄지 쪽 아래 구석) */
+body.immersive.ui-off .top, body.immersive.ui-off .ctl-row, body.immersive.ui-off #play, body.immersive.ui-off #cmp-btn { display: none; }
+body.immersive.ui-off .player { background: transparent; }
+body.immersive.ui-off .ctl-pads { grid-template-columns: 128px; grid-template-areas: "rec"; justify-content: end; }
+body.immersive.ui-off.hand-left .ctl-pads { justify-content: start; }
+body.immersive.ui-off .pad.rec { opacity: 0.85; }
+/* 가로 화면: 카드를 가운데 좁게 (자막처럼), 띠는 조금 높게 */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.immersive #study { --cards-h: 36vh; }
+  @supports (height: 100dvh) { body.immersive #study { --cards-h: 36dvh; } }
+  body.immersive .cards { --side: 16%; }
+  body.immersive .ctl-pads { grid-template-rows: 38px; }
+}
 </style>
 </head>
 <body class="show-summary">
@@ -315,12 +374,15 @@ body:not(.show-summary) .summary { display: none; }
       </div>
     </details>
     <button class="list-btn" id="list-btn" title="클립 목록">☰ 클립</button>
+    <button class="list-btn" id="full-btn" aria-pressed="false" title="몰입 모드: 영상을 화면 가득, 카드는 영상 위에 (F)">⛶</button>
   </div>
   <div class="video-box" id="video-box">
     <!-- 영상을 담은 뷰어(viewer.offline.html)는 MEDIA 자리에 영상 요소(#media)가 들어가고, 웹앱은 가져온 영상으로 같은 요소를 만든다.
          #media가 있으면 그 영상을, 없으면 #yt 자리에 YouTube 임베드를 띄운다 -->
     <div class="video-frame"><div id="yt"></div></div>
   </div>
+  <!-- 몰입 모드에서 영상을 덮는 막: 누르면 제목 줄·컨트롤러를 보이거나 숨긴다 (YouTube 임베드가 손가락을 가져가지 않게) -->
+  <div class="shield" id="shield"></div>
   <div class="notice" id="notice"></div>
   <div class="cards" id="cards" aria-live="polite"><div class="track" id="track"></div></div>
 
@@ -970,6 +1032,7 @@ window.__state = () => ({ ready, current, mode, rate, sentence: shownSentence, c
 window.__tc = {
   plan: PLAN, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r),
   playClip: (i) => playClip(i), playSentence: (i, k) => playSentence(i, k),
+  setImmersive: (on) => setImmersive(on),
 };
 
 // YouTube 플레이어를 재생 목록이 아는 모양(currentTime, paused, playbackRate, play, pause)으로 감싼다.
@@ -1066,12 +1129,14 @@ function init() {
     else if (e.key === "c" || e.key === "C") recording.compare();
     else if (e.key === "t" || e.key === "T") togglePref("ko");
     else if (e.key === "l" || e.key === "L") ($("sheet").hidden ? openSheet : closeSheet)();
-    else if (e.key === "Escape") closeSheet();
+    else if (e.key === "f" || e.key === "F") setImmersive(!immersive);
+    else if (e.key === "Escape") { if (!$("sheet").hidden) closeSheet(); else if (immersive) setImmersive(false); }
   });
   document.addEventListener("keyup", (e) => { if (e.key === "v" || e.key === "V") recording.holdEnd(); });
   // 마우스로 누른 버튼에 포커스가 남으면 Space가 그 버튼을 다시 눌러 단축키와 겹친다
   document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && e.detail > 0) b.blur(); });
   setupRecording();
+  setupImmersive();
   setMode(mode);
   setRate(rate);
   applyPrefs();
@@ -1276,6 +1341,62 @@ function showCard(n) {
   shownCard = n;
   cardEls[n].classList.add("active");
   placeTrack(0, moved);
+}
+
+// ---- 몰입 모드: 영상을 화면 가득, 카드·컨트롤러는 영상 위에. 제목 줄·컨트롤러는 영상을 누르면 나왔다가 UI_HIDE_MS 뒤 숨는다 ----
+const UI_HIDE_MS = 3000;
+let immersive = false;
+let uiTimer = null;
+let ownFullscreen = false;  // 몰입 모드가 띄운 전체 화면 (Android 뒤로 가기·Esc로 전체 화면을 나가면 몰입 모드도 나간다)
+function setupImmersive() {
+  $("full-btn").onclick = () => setImmersive(!immersive);
+  $("shield").addEventListener("click", () => (document.body.classList.contains("ui-off") ? showUi() : hideUi(true)));
+  // 보이는 동안 제목 줄·컨트롤러를 만지면 숨기기를 미룬다 (숨은 상태에서 🎙를 눌러도 나머지는 나오지 않는다: 누르는 동안 배치가 바뀌지 않게)
+  for (const id of ["controller", "study"]) {
+    $(id).addEventListener("pointerdown", (e) => {
+      if (immersive && !document.body.classList.contains("ui-off") && (id === "controller" || e.target.closest(".top"))) showUi();
+    });
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement || !ownFullscreen) return;
+    ownFullscreen = false;
+    if (immersive) setImmersive(false);
+  });
+}
+function setImmersive(on) {
+  immersive = on;
+  document.body.classList.toggle("immersive", on);
+  $("full-btn").setAttribute("aria-pressed", String(on));
+  // 담은 영상의 기본 컨트롤은 카드 밑으로 비치고 막(.shield)에 가려 누를 수도 없어 몰입 모드에서는 끈다
+  if (video) video.controls = !on;
+  if (on) {
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      root.requestFullscreen({ navigationUI: "hide" }).then(() => { ownFullscreen = true; }, () => {});
+    }
+    showUi();
+  } else {
+    clearTimeout(uiTimer);
+    document.body.classList.remove("ui-off");
+    if (ownFullscreen && document.fullscreenElement) { ownFullscreen = false; document.exitFullscreen().catch(() => {}); }
+  }
+  requestAnimationFrame(() => placeTrack(0, false));
+}
+function showUi() {
+  document.body.classList.remove("ui-off");
+  clearTimeout(uiTimer);
+  uiTimer = setTimeout(() => hideUi(false), UI_HIDE_MS);
+}
+// now: 영상을 눌러 바로 숨긴다. 아니면 정보·클립 목록이 열려 있거나 녹음 중일 때는 미룬다
+function hideUi(now) {
+  if (!immersive) return;
+  clearTimeout(uiTimer);
+  if (!now && (document.querySelector("details.info[open]") || !$("sheet").hidden || recording?.isRecording())) {
+    uiTimer = setTimeout(() => hideUi(false), UI_HIDE_MS);
+    return;
+  }
+  document.querySelector("details.info[open]")?.removeAttribute("open");
+  document.body.classList.add("ui-off");
 }
 
 // ---- 클립 목록 시트 ----
