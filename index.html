@@ -170,8 +170,8 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
 .card.has-rec .card-pos::after { content: " 🎙"; }
 /* 긴 문장은 카드 안에서만 스크롤 (페이지는 움직이지 않는다) */
 .card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 10px; }
-.card-en { font-size: 1.22rem; line-height: 1.5; font-weight: 500; margin: 0; }
-.card-ko { font-size: 0.95rem; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
+.card-en { font-size: 1.22rem; line-height: 1.5; font-weight: 500; margin: 0; white-space: pre-line; }
+.card-ko { font-size: 0.95rem; line-height: 1.5; color: var(--muted); margin: 8px 0 0; white-space: pre-line; }
 body:not(.show-ko) .card-ko, .no-ko .card-ko, .no-ko [data-pref="ko"] { display: none; }
 .card .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
 
@@ -1003,6 +1003,13 @@ const LOOP_GAP = 0.5;         // 한 문장 반복: 되감기 전에 쉬는 시�
 const SWIPE_START_PX = 10;    // 이만큼 가로로 움직이면 카드 밀기로 본다 (세로가 먼저면 카드 안 스크롤)
 const SWIPE_RATIO = 0.18;     // 카드 폭의 이만큼 넘게 밀거나
 const FLICK_PX_PER_MS = 0.45; // 이만큼 빠르게 튕기면 이웃 카드로 넘긴다
+// 짧은 문장은 이웃 문장과 카드 하나로 합친다 (대화 영상은 "Hey." 같은 문장이 절반 가까이 된다). 다음 문장을 앞 카드에 붙이는 조건:
+// 같은 클립(또는 둘 다 클립 밖), 사이 쉬는 시간 MERGE_GAP_SECONDS 이하, 합친 길이 MERGE_MAX_SECONDS 이하,
+// 그리고 붙일 문장이 짧거나 앞 카드가 아직 짧은 문장뿐. 짧다 = MERGE_SHORT_SECONDS 미만이거나 MERGE_SHORT_WORDS 단어 이하
+const MERGE_SHORT_SECONDS = 1.5;
+const MERGE_SHORT_WORDS = 3;
+const MERGE_MAX_SECONDS = 7;
+const MERGE_GAP_SECONDS = 1.0;
 // [뷰어 재생 방식, 이름, 재생 목록의 재생 방식]
 const MODES = [
   ["one", "한 문장", "one"],
@@ -1022,7 +1029,8 @@ const $ = (id) => document.getElementById(id);
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const store = { get: (k) => localStorage.getItem(`talkclips:${k}`), set: (k, v) => localStorage.setItem(`talkclips:${k}`, v) };
 
-// 전사 문장 전체 S[순번] = {start, end, text, ko, id, clip: 든 클립 번호 또는 -1}와 클립 {..., from, to: S 순번}.
+// 문장 카드 S[순번] = {start, end, text, ko, id, clip: 든 클립 번호 또는 -1}와 클립 {..., from, to: S 순번}.
+// 카드는 전사 문장 하나, 또는 짧은 문장을 합친 것 (mergeShort. id는 첫 문장 id로, 녹음 저장 키).
 // 카드·재생 목록·녹음이 모두 이 순번을 쓴다. 형식 3은 최상위 sentences를 그대로, 예전 계획(형식 1·2: 클립마다 sentences,
 // 그보다 예전은 자막 줄 cues)은 클립 문장을 시간순으로 이어 붙인다 (클립 밖 문장이 없을 뿐 같은 모양)
 const { S, clips } = PLAN && !(PLAN.format > FORMAT) ? readPlan(PLAN) : { S: [], clips: [] };
@@ -1049,7 +1057,35 @@ function readPlan(plan) {
     S[c.to].end = Math.max(S[c.to].start, c.end - TAIL);
     for (let n = c.from; n <= c.to; n++) S[n].clip = i;
   });
-  return { S, clips };
+  return mergeShort(S, clips);
+}
+
+// 짧은 문장을 이웃과 카드 하나로 합치고 클립 구간(from·to)을 카드 순번으로 바꾼다. 합친 카드의 글은 줄을 나눠 잇는다
+function mergeShort(S, clips) {
+  const MARK = />>|\[[^\]]*\]/g;  // 자동 자막의 화자·소리 표시는 단어로 세지 않는다
+  const short = (s) => s.end - s.start < MERGE_SHORT_SECONDS || s.text.replace(MARK, " ").split(/\s+/).filter(Boolean).length <= MERGE_SHORT_WORDS;
+  const groups = [];
+  S.forEach((s, n) => {
+    const g = groups[groups.length - 1];
+    if (g && g.clip === s.clip && s.start - g.end <= MERGE_GAP_SECONDS && s.end - g.start <= MERGE_MAX_SECONDS
+        && (short(s) || g.allShort)) {
+      g.items.push(s);
+      g.end = s.end;
+      g.allShort = g.allShort && short(s);
+    } else {
+      groups.push({ items: [s], start: s.start, end: s.end, clip: s.clip, allShort: short(s) });
+    }
+  });
+  const cardOf = [];
+  const cards = groups.map((g, k) => {
+    g.items.forEach(() => cardOf.push(k));
+    return {
+      start: g.start, end: g.end, clip: g.clip, id: g.items[0].id,
+      text: g.items.map((x) => x.text).join("\n"),
+      ko: g.items.map((x) => x.ko).filter(Boolean).join("\n"),
+    };
+  });
+  return { S: cards, clips: clips.map((c) => ({ ...c, from: cardOf[c.from], to: cardOf[c.to] })) };
 }
 
 const isAudio = PLAN?.media === "audio";  // 오디오 소스: YouTube가 없고, 담은 오디오(없으면 원본 오디오 주소)로 재생한다
@@ -1399,8 +1435,11 @@ function setupSwipe() {
 function placeTrack(dx, smooth) {
   const box = $("cards"), track = $("track"), card = cardEls[shownCard];
   if (!card) return;
-  const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-  const x = (box.clientWidth - card.offsetWidth) / 2 - shownCard * (card.offsetWidth + gap) + dx;
+  // 카드의 실제 자리(소수 픽셀)로 잰다. offsetWidth는 정수로 반올림돼 순번 × 카드 폭으로 셈하면
+  // 카드마다 1px 미만씩 어긋남이 쌓인다 (전사 전체 카드라 뒤쪽 카드는 100px 넘게 비켜 났다).
+  // 트랙과 카드를 함께 재므로 지금 걸린 translateX와 상관없다
+  const t = track.getBoundingClientRect(), c = card.getBoundingClientRect();
+  const x = (box.clientWidth - c.width) / 2 - (c.left - t.left) + dx;
   track.classList.toggle("anim", smooth);
   track.style.transform = `translateX(${x}px)`;
 }
