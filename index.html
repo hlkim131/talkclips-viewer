@@ -433,7 +433,8 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
 <script>
 // ==== 재생 목록 (queue) ====
 // ytcards(src/ytcards/viewer/assets/queue.js, feaf4dd)에서 복사했다. 바꾼 곳: o.onRangeEnd (클립 이어 보기용),
-// 묶음 반복에서 쉬는 동안 미리 처음으로 옮겨 두기, 한 문장 반복의 쉬는 시간 o.loopGap (YouTube가 쉬는 동안 버퍼링하게).
+// 묶음 반복에서 쉬는 동안 미리 처음으로 옮겨 두기, 한 문장 반복의 쉬는 시간 o.loopGap (YouTube가 쉬는 동안 버퍼링하게),
+// release()·segment() (영상에서 직접 다른 곳으로 옮겼을 때 멈추지 않고 놓아주기).
 // 두 프로젝트에서 함께 고치기 쉽게 이름(ytcardsQueue)과 용어(묶음 = talkclips의 클립)는 그대로 둔다.
 // viewer.render_html()이 viewer.html의 큐 자리표시(__QUEUE__)에 끼워 넣는다.
 // 재생 방식대로 문장을 재생하고 현재 문장을 정한다. DOM은 모르고, 넘겨받은 오디오·타이머만 쓴다.
@@ -452,6 +453,8 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
 // setRange({from, to}) 묶음: 이어서·전체 반복이 문장 from–to(포함)만 재생한다.
 //   이어서는 to 끝에서 멈추고, 전체 반복은 잠깐 쉬고 from으로 돌아간다. null이면 영상 전체
 // cue(i) 재생하지 않고 문장 i 처음으로 옮겨 현재 문장으로 둔다
+// release() 멈추지 않고 한 문장 재생·묶음·쉬는 구간을 그만둔다 (영상에서 직접 다른 곳으로 옮겼을 때: 그대로 이어서 재생)
+// segment() 한 문장만 재생하는 중이면 그 문장 (아니면 -1)
 function ytcardsQueue(o) {
   "use strict";
   var S = o.sentences, audio = o.audio, timers = o.timers;
@@ -613,6 +616,13 @@ function ytcardsQueue(o) {
   function setRange(r) {
     range = r ? { from: r.from, to: r.to } : null;
   }
+  function release() {
+    clearGap();
+    seg = null;
+    hold = -1;
+    range = null;
+  }
+  function segment() { return seg ? seg.i : -1; }
   function cue(i) {
     stop();
     i = Math.min(S.length - 1, Math.max(0, i));
@@ -653,7 +663,7 @@ function ytcardsQueue(o) {
 
   return {
     playAt: playAt, playSentence: playSentence, toggle: toggle, step: step, stop: stop,
-    setMode: setMode, setRate: setRate, setRange: setRange, cue: cue,
+    setMode: setMode, setRate: setRate, setRange: setRange, cue: cue, release: release, segment: segment,
     tick: tick, ended: ended,
     current: current, isPlaying: isPlaying, rate: function () { return rate; },
   };
@@ -982,7 +992,7 @@ function ytcardsRecordingBrowser(url, recAudio) {
 
 // 클립 뷰어. viewer.html은 파일에 든 계획으로, 웹앱은 저장소에서 꺼낸 계획으로 부른다 (스크립트 끝의 BOOT 자리)
 function talkclipsViewer(PLAN) {
-const FORMAT = 2;
+const FORMAT = 3;
 const TICK_MS = 50;           // 재생 위치 확인 간격: 클립·문장 끝에서 멈추는 오차를 정한다 (YouTube 플레이어는 timeupdate가 없어 <video>도 같이)
 const NEXT_GAP_MS = 700;      // 이어 보기에서 클립 사이 쉬는 시간
 const DRIFT_SECONDS = 1.5;    // 클립 범위에서 이만큼 벗어나면 사용자가 직접 옮긴 것으로 본다
@@ -999,55 +1009,78 @@ const MODES = [
   ["loop", "한 문장 반복", "loop"],
   ["clip", "클립 한 번", "cont"],
   ["cliploop", "클립 반복", "all"],
-  ["next", "이어 보기", "cont"],  // 클립 끝에서 멈춘 뒤 다음 클립으로 (onRangeEnd)
+  ["next", "클립 이어 보기", "cont"],  // 클립 끝에서 멈춘 뒤 다음 클립으로 (onRangeEnd)
+  ["full", "전체 이어 보기", "cont"],  // 클립과 상관없이 영상 끝까지
 ];
+const CLIP_MODES = ["clip", "cliploop", "next"];  // 지금 문장이 든 클립의 범위만 재생하는 방식
 const RATES = [0.75, 0.9, 1, 1.25, 1.5];
 const PLAY_PATH = "M7 4.5v15L19.5 12z";
 const PAUSE_PATH = "M6 5h4v14H6zm8 0h4v14h-4z";
 const REPLAY_PATH = "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z";
 
 const $ = (id) => document.getElementById(id);
-const clips = PLAN.clips;
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 const store = { get: (k) => localStorage.getItem(`talkclips:${k}`), set: (k, v) => localStorage.setItem(`talkclips:${k}`, v) };
 
-// 클립마다 재생 목록이 쓰는 문장 [{start, end, text, ko, id}]. 문장 정보가 없는 예전 계획이면 자막 줄로 대신한다
-const S = clips.map((c) => {
+// 전사 문장 전체 S[순번] = {start, end, text, ko, id, clip: 든 클립 번호 또는 -1}와 클립 {..., from, to: S 순번}.
+// 카드·재생 목록·녹음이 모두 이 순번을 쓴다. 형식 3은 최상위 sentences를 그대로, 예전 계획(형식 1·2: 클립마다 sentences,
+// 그보다 예전은 자막 줄 cues)은 클립 문장을 시간순으로 이어 붙인다 (클립 밖 문장이 없을 뿐 같은 모양)
+const { S, clips } = PLAN && !(PLAN.format > FORMAT) ? readPlan(PLAN) : { S: [], clips: [] };
+function readPlan(plan) {
   // id: 녹음 저장 키. 예전 계획(문장 id 없음)은 시작 시각으로 대신한다
-  const ss = (c.sentences || c.cues).map(([start, end, text, ko, id]) => ({ start, end, text, ko: ko || "", id: id ?? `t${Math.round(start * 10)}` }));
-  const last = ss[ss.length - 1];
-  last.end = Math.max(last.start, c.end - TAIL);
-  return ss;
-});
+  const toS = ([start, end, text, ko, id]) => ({ start, end, text, ko: ko || "", id: id ?? `t${Math.round(start * 10)}`, clip: -1 });
+  let S, clips;
+  if (plan.sentences) {
+    S = plan.sentences.map(toS);
+    const at = new Map(S.map((s, n) => [s.id, n]));
+    clips = plan.clips.map((c) => ({ ...c, from: at.get(c.from), to: at.get(c.to) }));
+  } else {
+    S = [];
+    clips = plan.clips.map((c) => ({ ...c }));
+    for (const c of [...clips].sort((x, y) => x.start - y.start)) {
+      c.from = S.length;
+      S.push(...(c.sentences || c.cues).map(toS));
+      c.to = S.length - 1;
+    }
+  }
+  // 클립의 첫·마지막 문장은 클립 재생 범위(앞뒤 여유, 쇼츠는 영상 전체)에 맞춘다: 클립 처음부터 재생하고 클립 끝에서 멈추게
+  clips.forEach((c, i) => {
+    S[c.from].start = Math.min(S[c.from].start, c.start);
+    S[c.to].end = Math.max(S[c.to].start, c.end - TAIL);
+    for (let n = c.from; n <= c.to; n++) S[n].clip = i;
+  });
+  return { S, clips };
+}
 
 const isAudio = PLAN?.media === "audio";  // 오디오 소스: YouTube가 없고, 담은 오디오(없으면 원본 오디오 주소)로 재생한다
 let video = $("media");  // 담은 영상·오디오 (담은 뷰어·웹앱이 가져온 것). 없으면 YouTube 임베드로 재생한다
 let player = null;    // YouTube 플레이어 또는 담은 영상의 <video>
 let media = null;     // 플레이어를 <audio>처럼 감싼 것 (재생 목록이 쓴다)
 let ready = false;
-let queue = null;     // 지금 클립의 재생 목록
-let current = null;   // 지금 클립 번호 (null이면 자유 재생: 영상에서 직접 옮긴 뒤)
+let started = false;  // 한 번이라도 재생했는지. 그 전에는 카드가 재생 위치를 따라가지 않는다 (처음 카드는 첫 클립)
+let queue = null;     // 전사 전체의 재생 목록 (플레이어가 준비되면 만든다)
+let current = null;   // 범위로 재생하는 클립 번호 (클립 재생 방식에서 클립 안 문장을 재생할 때). null이면 범위 없이
 // 예전 뷰어는 "mode"에 one(클립 하나)·all(이어 보기)을 저장했다. 뜻이 달라져 다른 키를 쓴다
 let mode = MODES.some((m) => m[0] === store.get("playmode")) ? store.get("playmode") : "clip";
 let rate = RATES.includes(+store.get("rate")) ? +store.get("rate") : 1;
-const hasKo = S.some((ss) => ss.some((s) => s.ko));  // 번역 없이 만든 계획이면 번역 표시를 숨긴다
+const hasKo = S.some((s) => s.ko);  // 번역 없이 만든 계획이면 번역 표시를 숨긴다
 // 켜고 끄는 설정: 한국어 번역, 클립 목록의 요약, 왼손 배치(컨트롤러 버튼 순서)
 const prefs = { ko: true, summary: true, left: true, ...JSON.parse(store.get("prefs") || "{}") };
 let nextTimer = null;
-let shownSentence = "";  // 지금 문장 "클립:문장"
-// 모든 클립의 문장을 이어 붙인 순번: flat[순번] = {i: 클립, k: 문장, id, start, end}. 카드와 녹음이 이 순번을 쓴다
-const flat = [];
-const flatIndex = S.map((ss, i) => ss.map((s, k) => flat.push({ i, k, id: s.id, start: s.start, end: s.end }) - 1));
+let shownSentence = -1;  // 지금 문장 순번 (-1이면 없음: 재생 전)
 const cardEls = [];      // cardEls[순번]
 let shownCard = 0;       // 가운데 놓인 카드 순번
 let recording = null;
 // 클립 끝에서 멈춘 기록 (오차 측정용): {clip, end, at}
 window.__stops = [];
-window.__state = () => ({ ready, current, mode, rate, sentence: shownSentence, card: shownCard, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording() });
+window.__state = () => ({
+  ready, current, mode, rate, sentence: shownSentence, clip: shownSentence < 0 ? null : S[shownSentence].clip,
+  card: shownCard, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording(),
+});
 // 브라우저 확인(tests/browser)용
 window.__tc = {
-  plan: PLAN, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r),
-  playClip: (i) => playClip(i), playSentence: (i, k) => playSentence(i, k),
+  plan: PLAN, S, clips, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r),
+  playClip: (i) => playClip(i), playAt: (n) => playAt(n), playSentence: (i, k) => playAt(clips[i].from + k),
   setImmersive: (on) => setImmersive(on),
 };
 
@@ -1120,7 +1153,7 @@ function init() {
   const src = el("a", "", isAudio ? "원본 오디오" : "YouTube");
   src.href = PLAN.url; src.target = "_blank"; src.rel = "noopener";
   const total = clips.reduce((a, c) => a + c.duration, 0);
-  $("meta").append(el("span", "", `클립 ${clips.length}개 · ${fmt(total)}`), el("span", "", `원본 ${fmt(PLAN.duration)}`),
+  $("meta").append(el("span", "", `문장 ${S.length}개`), el("span", "", `클립 ${clips.length}개 · ${fmt(total)}`), el("span", "", `원본 ${fmt(PLAN.duration)}`),
     el("span", "", `${isAudio ? "전사" : "자막 출처"} ${PLAN.transcript_source}`));
   if (PLAN.url) $("meta").append(src);
   if (isAudio) $("orig").textContent = "원본에서 듣기 ↗";
@@ -1199,9 +1232,8 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => {
         media = wrapPlayer(player);
-        ready = true;
         ytCaptionsOff();
-        setInterval(tick, TICK_MS);
+        onPlayerReady();
       },
       onStateChange: (e) => {
         media?.stateChanged(e.data);
@@ -1235,11 +1267,24 @@ function setupVideo() {
     : "원본 오디오 주소에서 재생하지 못했습니다 (바로 받는 오디오 주소가 아니거나 막혔습니다). <code>talkclips plan</code>이 만든 viewer.html을 가져오세요."));
   const start = () => {
     if (ready) return;
-    ready = true;
-    setInterval(tick, TICK_MS);
+    // 처음 위치는 첫 클립 (YouTube는 playerVars.start). 클립 밖으로 옮겨 보는 것은 영상 컨트롤로
+    if (!video.currentTime && clips[0]) video.currentTime = clips[0].start;
+    onPlayerReady();
   };
   if (video.readyState >= 1) start();
   else video.addEventListener("loadedmetadata", start, { once: true });
+}
+
+// 플레이어가 준비되면 전사 전체의 재생 목록을 만든다. 클립 재생 방식은 범위(setRange)로 클립 안만 재생한다
+function onPlayerReady() {
+  ready = true;
+  queue = ytcardsQueue({
+    sentences: S, audio: media, timers: window, mode: queueMode(), rate, loopGap: LOOP_GAP,
+    onActive: (n) => showSentence(n),
+    onPlayingChange: renderControls,
+    onRangeEnd: () => clipEnded(current),
+  });
+  setInterval(tick, TICK_MS);
 }
 
 function notice(html) { $("notice").innerHTML = html; }
@@ -1266,14 +1311,14 @@ function countBuffering(s) {
 // ---- 문장 카드 ----
 function buildCards() {
   const track = $("track");
-  flat.forEach((f, n) => {
-    const c = clips[f.i], s = S[f.i][f.k];
-    const card = el("article", "card");
-    card.dataset.i = f.i;
-    card.dataset.k = f.k;
+  S.forEach((s, n) => {
+    const c = s.clip >= 0 ? clips[s.clip] : null;
+    const card = el("article", c ? "card in-clip" : "card");
+    card.dataset.n = n;
+    // 클립 문장: 클립 번호·제목·클립 안 순서, 클립 밖 문장: 원본 시각·전체 순서
     const head = el("div", "card-head");
-    head.append(el("span", "rank", c.rank), el("span", "card-clip", c.title_ko || c.title),
-      el("span", "card-pos", `${f.k + 1}/${S[f.i].length}`));
+    if (c) head.append(el("span", "rank", c.rank), el("span", "card-clip", c.title_ko || c.title), el("span", "card-pos", `${n - c.from + 1}/${c.to - c.from + 1}`));
+    else head.append(el("span", "card-clip", fmt(s.start)), el("span", "card-pos", `${n + 1}/${S.length}`));
     const body = el("div", "card-body");
     body.append(el("p", "card-en", s.text));
     if (s.ko) body.append(el("p", "card-ko", s.ko));
@@ -1281,7 +1326,7 @@ function buildCards() {
     // 지금 카드를 누르면 재생/멈춤, 옆 카드를 누르면 그 문장부터 (밀고 난 뒤의 click은 무시)
     card.addEventListener("click", () => {
       if (dragged) return;
-      if (n === shownCard && current === f.i) togglePlay();
+      if (n === shownCard && n === shownSentence) togglePlay();
       else goCard(n);
     });
     track.append(card);
@@ -1362,8 +1407,7 @@ function placeTrack(dx, smooth) {
 
 // 카드 n으로 넘기고 그 문장을 재생한다 (플레이어 준비 전이면 넘기기만)
 function goCard(n) {
-  const f = flat[n];
-  if (ready) playSentence(f.i, f.k);
+  if (ready) playAt(n);
   if (shownCard !== n) showCard(n);
 }
 
@@ -1478,93 +1522,77 @@ function togglePref(k) {
 
 function queueMode() { return MODES.find((m) => m[0] === mode)[2]; }
 
-// 클립 i를 지금 클립으로 삼는다: 그 클립의 문장으로 재생 목록을 새로 만들고 클립 범위 안에서만 재생하게 한다
-function useClip(i) {
+// 문장 n을 재생하기 전에 범위를 정한다: 클립 재생 방식이면 n이 든 클립, 아니면(한 문장·전체·클립 밖 문장) 범위 없이
+function target(n) {
   clearTimeout(nextTimer);
-  if (current === i && queue) return;
-  queue?.setRange(null);  // 예전 재생 목록이 쉬는 구간 뒤 되돌아가지 않게
-  current = i;
-  queue = ytcardsQueue({
-    sentences: S[i], audio: media, timers: window, mode: queueMode(), rate, loopGap: LOOP_GAP,
-    onActive: (k) => showSentence(i, k),
-    onPlayingChange: renderControls,
-    onRangeEnd: () => clipEnded(i),
-  });
-  queue.setRange({ from: 0, to: S[i].length - 1 });
-  document.querySelectorAll(".clip-item").forEach((e) => e.classList.toggle("current", +e.dataset.i === i));
-  updateOrigLink();
+  const i = CLIP_MODES.includes(mode) ? S[n].clip : -1;
+  current = i >= 0 ? i : null;
+  queue.setRange(current === null ? null : { from: clips[i].from, to: clips[i].to });
+  renderClipList();
 }
 
-// 영상에서 직접 다른 곳으로 옮겼다: 클립 재생을 그만두고 자유롭게 보게 둔다 (영상은 멈추지 않는다)
+// 영상에서 직접 다른 곳으로 옮겼다: 클립·한 문장 재생을 그만두고 자유롭게 보게 둔다 (영상은 멈추지 않고, 카드는 계속 따라간다)
 function release() {
   clearTimeout(nextTimer);
-  queue?.setRange(null);
-  queue = null;
+  queue.release();
   current = null;
-  document.querySelectorAll(".clip-item.current").forEach((e) => e.classList.remove("current"));
-  showSentence(null, -1);
-  updateOrigLink();
+  renderClipList();
 }
 
+// 재생 방식대로 문장 n부터
+function playAt(n) {
+  if (!ready) return;
+  started = true;
+  n = Math.max(0, Math.min(S.length - 1, n));
+  target(n);
+  queue.playAt(n, true);
+}
+
+// 클립 i를 처음부터 (한 문장 방식이면 첫 문장만, 전체 이어 보기면 클립 처음부터 영상 끝까지)
 function playClip(i) {
   if (!ready || i < 0 || i >= clips.length) return;
-  useClip(i);
-  queue.playAt(0, true);
-}
-
-function playSentence(i, k) {
-  if (!ready) return;
-  useClip(i);
-  queue.playAt(k, true);
+  playAt(clips[i].from);
 }
 
 function clipEnded(i) {
   window.__stops.push({ clip: i, end: clips[i].end, at: media.currentTime });
   if (mode !== "next" || i + 1 >= clips.length) return;
-  // 쉬는 동안 다음 클립 처음으로 미리 옮겨 둔다 (그사이 버퍼링하게). 클립을 먼저 바꿔야 범위 밖으로 옮긴 것으로 보지 않는다
-  useClip(i + 1);
-  media.currentTime = clips[i + 1].start;
-  nextTimer = setTimeout(() => playClip(i + 1), NEXT_GAP_MS);
+  // 쉬는 동안 다음 클립 처음으로 미리 옮겨 둔다 (그사이 버퍼링하게). 범위를 먼저 바꿔야 범위 밖으로 옮긴 것으로 보지 않는다
+  const j = i + 1;
+  current = j;
+  queue.setRange({ from: clips[j].from, to: clips[j].to });
+  media.currentTime = clips[j].start;
+  nextTimer = setTimeout(() => playClip(j), NEXT_GAP_MS);
 }
 
+// 클립 단위 이동 (↑/↓). 클립 안이면 목록 순서(순위)로, 클립 밖이면 시간상 앞뒤 클립으로
 function step(d) {
-  const base = current ?? clipAt(media?.currentTime ?? 0) ?? (d > 0 ? -1 : clips.length);
-  playClip(Math.max(0, Math.min(clips.length - 1, base + d)));
+  if (!ready) return;
+  const n = shownSentence >= 0 ? shownSentence : shownCard, i = S[n].clip;
+  if (i >= 0) { playClip(Math.max(0, Math.min(clips.length - 1, i + d))); return; }
+  const t = S[n].start;
+  const near = clips.map((c, k) => ({ c, k })).filter(({ c }) => (d > 0 ? c.start > t : c.end < t))
+    .sort((x, y) => (d > 0 ? x.c.start - y.c.start : y.c.start - x.c.start));
+  if (near.length) playClip(near[0].k);
 }
 
-// 문장 단위 이동. 클립 처음/끝을 넘으면 이웃 클립의 마지막/첫 문장으로 간다
+// 문장 단위 이동 (카드 밀기·←/→). 클립과 상관없이 전사의 이웃 문장으로
 function stepSentence(d) {
   if (!ready) return;
-  const t = media.currentTime;
-  if (current === null) {
-    const i = clipAt(t);
-    if (i === null) {
-      // 아직 재생 전이거나 클립 밖: 보고 있는 카드 기준으로
-      const f = flat[Math.max(0, Math.min(flat.length - 1, shownCard + (shownSentence ? d : 0)))];
-      playSentence(f.i, f.k);
-      return;
-    }
-    useClip(i);
-    queue.tick();
-  }
-  const i = current, ss = S[i], k = queue.current();
+  if (!started) { playAt(shownCard); return; }
+  const k = queue.current(), t = media.currentTime;
   // 이전: 문장 중간(RESTART_SECONDS 넘게 지남)이면 그 문장 처음으로 (음악 플레이어의 '이전 곡'처럼)
-  if (d < 0 && t - ss[k].start > RESTART_SECONDS) { queue.playAt(k, true); return; }
-  const to = k + d;
-  if (to < 0) { if (i > 0) playSentence(i - 1, S[i - 1].length - 1); else queue.playAt(0, true); }
-  else if (to >= ss.length) { if (i + 1 < clips.length) playSentence(i + 1, 0); else queue.playAt(ss.length - 1, true); }
-  else queue.playAt(to, true);
+  if (d < 0 && t - S[k].start > RESTART_SECONDS) { playAt(k); return; }
+  playAt(k + d);
 }
 
 function togglePlay() {
   if (!ready) return;
   clearTimeout(nextTimer);
-  if (queue) { queue.toggle(); return; }
-  if (!media.paused) { media.pause(); return; }
-  // 재생 전이거나 자유 재생 중 멈춤: 지금 위치가 클립 안이면 그 클립 처음부터, 아니면 보고 있는 카드부터
-  const i = clipAt(media.currentTime);
-  if (i !== null) playClip(i);
-  else playSentence(flat[shownCard].i, flat[shownCard].k);
+  if (!started) { playAt(shownCard); return; }
+  // 멈춰 있으면 지금 문장의 범위를 다시 정하고 (자유 재생 뒤에도 재생 방식대로) 이어서
+  if (!queue.isPlaying()) target(queue.current());
+  queue.toggle();
 }
 
 function setMode(m) {
@@ -1572,7 +1600,10 @@ function setMode(m) {
   store.set("playmode", m);
   $("mode-btn").textContent = MODES.find((x) => x[0] === m)[1];
   if (m !== "next") clearTimeout(nextTimer);
-  queue?.setMode(queueMode());
+  if (!queue) return;
+  queue.setMode(queueMode());
+  // 재생 중이면 지금 문장부터 새 방식의 범위로 (클립 방식 ↔ 범위 없음)
+  if (started && queue.isPlaying()) target(queue.current());
 }
 
 function cycleMode() {
@@ -1590,52 +1621,57 @@ function setRate(r) {
 
 function cycleRate() { setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]); }
 
-function clipAt(t) {
-  const i = clips.findIndex((c) => t >= c.start - 0.05 && t <= c.end + 0.05);
-  return i < 0 ? null : i;
-}
-
 // 지금 문장이 바뀌면 그 카드를 가운데로
-function showSentence(i, k) {
-  const key = k < 0 ? "" : `${i}:${k}`;
-  if (key === shownSentence) return;
-  shownSentence = key;
-  if (k < 0) cardEls[shownCard].classList.remove("active");
-  else showCard(flatIndex[i][k]);
+function showSentence(n) {
+  if (n === shownSentence) return;
+  shownSentence = n;
+  if (n < 0) cardEls[shownCard].classList.remove("active");
+  else showCard(n);
   renderPos();
   renderRec();
+  renderClipList();
+}
+
+// 클립 목록에서 지금 클립(범위로 재생 중이거나 지금 문장이 든 클립)을 강조
+function renderClipList() {
+  const i = current ?? (shownSentence >= 0 ? S[shownSentence].clip : -1);
+  document.querySelectorAll(".clip-item").forEach((e) => e.classList.toggle("current", +e.dataset.i === i));
+  updateOrigLink();
 }
 
 function renderPos() {
-  const k = shownSentence ? +shownSentence.split(":")[1] : null;
-  $("pos").textContent = current === null ? `클립 ${clips.length}개`
-    : `클립 ${current + 1}/${clips.length} · 문장 ${k === null ? "-" : k + 1}/${S[current].length}`;
+  const n = shownSentence, i = n >= 0 ? S[n].clip : -1;
+  $("pos").textContent = n < 0 ? `문장 ${S.length}개 · 클립 ${clips.length}개`
+    : i >= 0 ? `클립 ${i + 1}/${clips.length} · 문장 ${n - clips[i].from + 1}/${clips[i].to - clips[i].from + 1}`
+    : `문장 ${n + 1}/${S.length}`;
 }
 
 function tick() {
   const t = media.currentTime;
-  if (current !== null) {
-    const c = clips[current];
-    if (!media.seeking() && (t < c.start - DRIFT_SECONDS || t > c.end + DRIFT_SECONDS)) release();
-    else queue.tick();
+  if (!started && !media.paused) started = true;  // 영상의 재생 버튼을 직접 눌렀을 때
+  if (started) {
+    // 영상에서 직접 클립 범위나 한 문장 밖으로 옮겼으면 놓아준다 (재생 목록이 범위 끝으로 보고 멈추지 않게)
+    const c = current === null ? null : clips[current], seg = queue.segment();
+    const off = (c && (t < c.start - DRIFT_SECONDS || t > c.end + DRIFT_SECONDS))
+      || (seg >= 0 && (t < S[seg].start - DRIFT_SECONDS || t > S[seg].end + DRIFT_SECONDS));
+    if (off && !media.seeking()) release();
+    queue.tick();
   }
-  // 클립 진행(컨트롤러 위 막대)과 지금 문장 진행(카드 아래 막대)
-  const ci = current ?? clipAt(t);
+  // 진행 막대: 클립 안이면 클립 진행, 밖이면 영상 전체 진행 (컨트롤러 위), 지금 문장 진행 (카드 아래)
+  const ci = current ?? (shownSentence >= 0 && S[shownSentence].clip >= 0 ? S[shownSentence].clip : null);
   const c = ci === null ? null : clips[ci];
-  $("progress").style.width = `${c ? Math.min(1, Math.max(0, (t - c.start) / (c.end - c.start))) * 100 : 0}%`;
-  const f = flat[shownCard], s = S[f.i][f.k];
-  const p = shownSentence ? Math.min(1, Math.max(0, (t - s.start) / Math.max(0.1, s.end - s.start))) : 0;
+  const whole = c ? (t - c.start) / (c.end - c.start) : t / (PLAN.duration || player?.duration || 1);
+  $("progress").style.width = `${Math.min(1, Math.max(0, whole)) * 100}%`;
+  const s = S[shownCard];
+  const p = shownSentence >= 0 ? Math.min(1, Math.max(0, (t - s.start) / Math.max(0.1, s.end - s.start))) : 0;
   cardEls[shownCard].querySelector(".bar").style.width = `${p * 100}%`;
   renderControls();
 }
 
 // ---- 문장별 녹음: 녹음 흐름은 recording.js(ytcards)가 정하고, 여기서는 버튼·🎙 표시·안내를 그린다 ----
-// recording.js가 쓰는 재생 목록 모양 (current, stop, playSentence, rate). 문장 번호는 flat 순번
+// recording.js가 쓰는 재생 목록 모양 (current, stop, playSentence, rate). 문장 번호는 S 순번
 const recQueue = {
-  current() {
-    if (current === null || !queue) return shownCard;  // 재생 전·자유 재생: 보고 있는 카드
-    return flatIndex[current][queue.current()];
-  },
+  current() { return shownCard; },  // 재생 중이면 지금 문장, 아니면 보고 있는 카드
   stop() {
     clearTimeout(nextTimer);
     if (queue) queue.stop();
@@ -1643,9 +1679,8 @@ const recQueue = {
   },
   playSentence(n, opts) {
     if (!ready) return;
-    const f = flat[n];
-    useClip(f.i);
-    queue.playSentence(f.k, opts);
+    started = true;
+    queue.playSentence(n, opts);
   },
   rate() { return rate; },
 };
@@ -1659,7 +1694,7 @@ let wasRecording = false;
 function setupRecording() {
   const dev = ytcardsRecordingBrowser(`https://youtu.be/${PLAN.video_id}`, $("rec-audio"));
   recording = ytcardsRecording({
-    sentences: flat, queue: recQueue, mic: dev.mic, store: dev.store, myVoice: dev.myVoice,
+    sentences: S, queue: recQueue, mic: dev.mic, store: dev.store, myVoice: dev.myVoice,
     timers: window, now: Date.now, confirm: (text) => confirm(text),
     onChange: () => {
       cardEls.forEach((card, n) => card.classList.toggle("has-rec", recording.has(n)));
@@ -1716,14 +1751,15 @@ function renderControls() {
 }
 
 function updateOrigLink() {
-  const t = current === null ? 0 : Math.floor(clips[current].start);
+  const n = shownSentence >= 0 ? shownSentence : shownCard;
+  const t = Math.floor(current !== null ? clips[current].start : S[n]?.start || 0);
   // 오디오 원본 주소는 미디어 조각(#t=초)으로 그 자리부터 (브라우저가 바로 여는 오디오 주소일 때)
   if (isAudio) $("orig").href = PLAN.url ? `${PLAN.url.split("#")[0]}${t ? `#t=${t}` : ""}` : "";
   else $("orig").href = `https://youtu.be/${PLAN.video_id}${t ? `?t=${t}` : ""}`;
 }
 
 init();
-showCard(0);
+if (cardEls.length) showCard(clips[0]?.from ?? 0);  // 처음 카드: 첫 클립의 첫 문장
 }
 // ==== 클립 계획·영상 읽기 ====
 // webapp.py가 웹앱 스크립트 앞에 끼워 넣는다. 가져오는 파일은 talkclips plan이 만든 viewer.html 또는 plan.json,
@@ -1781,7 +1817,7 @@ function talkclipsReadMedia(text) {
   // ytcards 웹앱과 같은 주소(github.io)에 올려도 섞이지 않게 이름을 다르게 둔다
   var DB_NAME = "talkclips-app";
   // 읽을 수 있는 계획 형식 버전. 빌드할 때 viewer.py의 PLAN_FORMAT으로 채운다
-  var MAX_FORMAT = 2;
+  var MAX_FORMAT = 3;
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
