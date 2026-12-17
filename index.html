@@ -174,22 +174,8 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
 .card-ko { font-size: 0.95rem; line-height: 1.5; color: var(--muted); margin: 8px 0 0; white-space: pre-line; }
 body:not(.show-ko) .card-ko, .no-ko .card-ko, .no-ko [data-pref="ko"] { display: none; }
 .card .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
-/* 문장 반복 버튼: 누르면 이 문장을 반복 재생, 다시 누르면 끈다.
-   카드는 위 줄(클립 제목·순서 옆)에 두어 문장을 가리지 않고 (지금 카드에만 보인다), 줄글은 지금 문장 끝에 붙는다 */
-.loop-btn {
-  flex: none; display: inline-grid; place-items: center; cursor: pointer; padding: 0;
-  width: 28px; height: 28px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-  -webkit-tap-highlight-color: transparent;
-}
-.loop-btn svg { width: 16px; height: 16px; fill: currentColor; }
-.loop-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* 위 줄 높이는 그대로 (번호 동그라미 20px): 버튼은 위아래로 조금 넘쳐도 된다 */
-.card-head { min-height: 20px; }
-.card-loop { margin: -4px -6px -4px 2px; }
-.card:not(.active) .card-loop { visibility: hidden; }
-.ps-loop { width: 24px; height: 24px; vertical-align: -5px; margin-left: 4px; }
-.ps-loop svg { width: 14px; height: 14px; }
+/* 구간 반복에 든 카드: 위쪽에 파란 띠 */
+.card.in-rep::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent); }
 
 /* ---- 컨트롤러: 설정 칩 한 줄 + 버튼 한 줄 (말하기 · 재생 · 비교).
    문장 넘기기는 카드 밀기가 맡고, 재생은 카드 누르기로도 된다. 그래서 가장 자주 누르는(누른 채로 있는) 말하기를
@@ -219,18 +205,33 @@ body:not(.hand-left) .pos { margin-right: auto; }
 /* 누르는 동안 녹음: 길게 눌러도 텍스트 선택·메뉴가 뜨지 않게 */
 .pad.rec { -webkit-touch-callout: none; touch-action: none; white-space: nowrap; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; }
 .pad.rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-#play { grid-area: play; } #rec-btn { grid-area: rec; } #cmp-btn { grid-area: cmp; }
+#play { grid-area: play; } #rec-btn { grid-area: rec; } #cmp-btn { grid-area: cmp; } #rep-btn { grid-area: rep; }
 .ctl-pads {
   display: grid; gap: 6px; margin-top: 5px; grid-template-rows: 46px;
-  /* 오른손: 비교 · 재생 · 말하기 (말하기가 오른쪽) */
-  grid-template-columns: 58px 58px minmax(0, 1fr);
-  grid-template-areas: "cmp play rec";
+  /* 오른손: 비교 · 재생 · 반복 · 말하기 (말하기가 오른쪽) */
+  grid-template-columns: 52px 52px 52px minmax(0, 1fr);
+  grid-template-areas: "cmp play rep rec";
 }
-/* 왼손: 말하기 · 재생 · 비교 (말하기가 왼쪽) */
+/* 왼손: 말하기 · 반복 · 재생 · 비교 (말하기가 왼쪽) */
 .hand-left .ctl-pads {
-  grid-template-columns: minmax(0, 1fr) 58px 58px;
-  grid-template-areas: "rec play cmp";
+  grid-template-columns: minmax(0, 1fr) 52px 52px 52px;
+  grid-template-areas: "rec rep play cmp";
 }
+.pad.rep[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* 구간 반복 줄: 반복을 켜면 칩 줄 위에. [−] 끝 문장 빼기, [+] 다음 문장 붙이기 */
+.rep-bar {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 4px 4px 10px;
+  border-radius: 10px; background: var(--active-bg); color: var(--accent); font-size: 0.8rem; font-weight: 600;
+}
+.rep-bar[hidden] { display: none; }
+.rep-bar svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+.rep-bar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rep-bar button {
+  flex: none; width: 40px; height: 30px; border-radius: 8px; cursor: pointer; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); background: var(--surface); color: var(--accent);
+  font-size: 1.1rem; line-height: 1; touch-action: manipulation;
+}
+.rep-bar button:disabled { opacity: 0.35; cursor: default; }
 .toast {
   position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
   margin-bottom: 8px; max-width: calc(100% - 32px); z-index: 30;
@@ -291,12 +292,18 @@ body:not(.show-summary) .summary { display: none; }
 .ps { cursor: pointer; border-radius: 4px; padding: 1px 0; -webkit-tap-highlight-color: transparent; }
 .ps-en { white-space: pre-line; }
 .ps-ko { display: none; color: var(--muted); font-size: 0.88rem; line-height: 1.55; white-space: pre-line; }
+/* 구간 반복에 든 문장 (줄이 바뀌어도 줄마다 칠한다), 길게 눌러 고르는 중인 문장 */
+.ps.in-rep { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ps.selecting { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .ps.active { background: var(--active-bg); }
 .ps.active .ps-en { color: var(--accent); }
 .ps.has-rec .ps-en::after { content: " 🎙"; font-size: 0.8em; }
 /* 번역을 보면 문장마다 한 덩어리 (번역이 어느 문장 것인지 바로 보이게) */
 body.show-ko:not(.no-ko) .ps { display: block; margin: 0 0 8px; }
 body.show-ko:not(.no-ko) .ps-ko { display: block; }
+body.show-ko:not(.no-ko) .ps.in-rep { box-shadow: -5px 0 0 var(--accent); }
+/* 길게 눌러 구간을 고르므로 글자 선택·메뉴는 끈다 */
+.prose { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body.immersive #view-btn { display: none; }
 
 /* ---- 넓은 화면(PC): 문장 카드를 조금 더 크게 ---- */
@@ -385,12 +392,11 @@ body.immersive .card.active { opacity: 1; border-color: transparent; box-shadow:
 body.immersive .card-body { margin-top: 4px; }
 body.immersive .card-en { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 body.immersive .card-ko { color: rgba(255, 255, 255, 0.8); margin-top: 4px; }
-body.immersive .card-loop { background: rgba(255, 255, 255, 0.14); border-color: transparent; color: #fff; }
-body.immersive .card-loop[aria-pressed="true"] { background: var(--accent); }
 body.immersive .player { z-index: 3; background: rgba(0, 0, 0, 0.62); border: 0; border-radius: 0; }
 body.immersive .ctl-pads { grid-template-rows: 42px; }
 /* 숨긴 상태: 제목 줄·설정 칩·재생·비교를 숨기고 진행 막대와 🎙 말하기만 (엄지 쪽 아래 구석) */
-body.immersive.ui-off .top, body.immersive.ui-off .ctl-row, body.immersive.ui-off #play, body.immersive.ui-off #cmp-btn { display: none; }
+body.immersive.ui-off .top, body.immersive.ui-off .ctl-row, body.immersive.ui-off #play, body.immersive.ui-off #cmp-btn,
+body.immersive.ui-off #rep-btn, body.immersive.ui-off .rep-bar { display: none; }
 body.immersive.ui-off .player { background: transparent; }
 body.immersive.ui-off .ctl-pads { grid-template-columns: 128px; grid-template-areas: "rec"; justify-content: end; }
 body.immersive.ui-off.hand-left .ctl-pads { justify-content: start; }
@@ -462,6 +468,12 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
   <div class="player" id="controller">
     <div class="progress" aria-hidden="true"><div id="progress"></div></div>
     <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="rep-bar" id="rep-bar" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
+      <span id="rep-label"></span>
+      <button id="rep-less" aria-label="끝 문장 빼기" title="끝 문장 빼기 ([)">−</button>
+      <button id="rep-more" aria-label="다음 문장 붙이기" title="다음 문장 붙이기 (])">+</button>
+    </div>
     <div class="ctl-row">
       <span class="pos" id="pos"></span>
       <button class="chip" id="mode-btn" title="재생 방식 (R)"></button>
@@ -471,6 +483,9 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
     <div class="ctl-pads">
       <button class="pad play" id="play" aria-label="재생" title="재생/멈춤 (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15L19.5 12z"/></svg>
+      </button>
+      <button class="pad rep" id="rep-btn" aria-pressed="false" aria-label="구간 반복" title="지금 문장 반복 / 끄기 (A)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
       </button>
       <button class="pad rec" id="rec-btn" aria-pressed="false" title="누르는 동안 녹음 (V)">🎙 말하기</button>
       <button class="pad" id="cmp-btn" disabled title="내 녹음 → 원본 (C)">비교</button>
@@ -1071,7 +1086,6 @@ const MERGE_GAP_SECONDS = 1.0;
 // [뷰어 재생 방식, 이름, 재생 목록의 재생 방식]
 const MODES = [
   ["one", "한 문장", "one"],
-  ["loop", "한 문장 반복", "loop"],
   ["clip", "클립 한 번", "cont"],
   ["cliploop", "클립 반복", "all"],
   ["next", "클립 이어 보기", "cont"],  // 클립 끝에서 멈춘 뒤 다음 클립으로 (onRangeEnd)
@@ -1081,7 +1095,6 @@ const CLIP_MODES = ["clip", "cliploop", "next"];  // 지금 문장이 든 클립
 const RATES = [0.75, 0.9, 1, 1.25, 1.5];
 const PLAY_PATH = "M7 4.5v15L19.5 12z";
 const PAUSE_PATH = "M6 5h4v14H6zm8 0h4v14h-4z";
-const LOOP_PATH = "M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z";
 const REPLAY_PATH = "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z";
 
 const $ = (id) => document.getElementById(id);
@@ -1156,7 +1169,8 @@ let started = false;  // 한 번이라도 재생했는지. 그 전에는 카드�
 let queue = null;     // 전사 전체의 재생 목록 (플레이어가 준비되면 만든다)
 let current = null;   // 범위로 재생하는 클립 번호 (클립 재생 방식에서 클립 안 문장을 재생할 때). null이면 범위 없이
 // 예전 뷰어는 "mode"에 one(클립 하나)·all(이어 보기)을 저장했다. 뜻이 달라져 다른 키를 쓴다
-let mode = MODES.some((m) => m[0] === store.get("playmode")) ? store.get("playmode") : "clip";
+// 예전의 '한 문장 반복'(loop)은 반복 버튼으로 옮겼다: 저장된 값이면 '한 문장'으로
+let mode = store.get("playmode") === "loop" ? "one" : MODES.some((m) => m[0] === store.get("playmode")) ? store.get("playmode") : "clip";
 let rate = RATES.includes(+store.get("rate")) ? +store.get("rate") : 1;
 const hasKo = S.some((s) => s.ko);  // 번역 없이 만든 계획이면 번역 표시를 숨긴다
 // 켜고 끄는 설정: 한국어 번역, 클립 목록의 요약, 왼손 배치(컨트롤러 버튼 순서)
@@ -1167,19 +1181,21 @@ let shownSentence = -1;  // 지금 문장 순번 (-1이면 없음: 재생 전)
 const cardEls = [];      // cardEls[순번]
 let shownCard = 0;       // 가운데 놓인 카드 순번
 let recording = null;
-let repeatN = -1;  // 카드 안 반복 버튼으로 반복 재생 중인 카드 순번 (-1이면 없음)
+let rep = null;   // 구간 반복 {from, to} (문장 순번, 끝 포함). 재생 방식과 상관없이 이 구간을 되풀이한다
+let proseSel = null;  // 줄글에서 길게 눌러 구간을 고르는 중 {n, end, x, y, timer, on}
 // 클립 끝에서 멈춘 기록 (오차 측정용): {clip, end, at}
 window.__stops = [];
 window.__state = () => ({
   ready, current, mode, rate, sentence: shownSentence, clip: shownSentence < 0 ? null : S[shownSentence].clip,
   card: shownCard, playing: !!queue?.isPlaying(), recording: !!recording?.isRecording(),
-  view: prefs.prose ? "prose" : "cards", follow: proseFollow, repeat: repeatN,
+  view: prefs.prose ? "prose" : "cards", follow: proseFollow, repeat: rep && [rep.from, rep.to],
 });
 // 브라우저 확인(tests/browser)용
 window.__tc = {
   plan: PLAN, S, clips, player: () => player, setMode: (m) => setMode(m), setRate: (r) => setRate(r),
   playClip: (i) => playClip(i), playAt: (n) => playAt(n), playSentence: (i, k) => playAt(clips[i].from + k),
-  setImmersive: (on) => setImmersive(on), setView: (prose) => setView(prose), toggleRepeat: (n) => toggleRepeat(n),
+  setImmersive: (on) => setImmersive(on), setView: (prose) => setView(prose),
+  toggleRepeat: () => toggleRepeat(), setRepeat: (a, b) => setRepeat(a, b), adjustRepeat: (d) => adjustRepeat(d),
 };
 
 // YouTube 플레이어를 재생 목록이 아는 모양(currentTime, paused, playbackRate, play, pause)으로 감싼다.
@@ -1262,6 +1278,9 @@ function init() {
   buildProse();
 
   $("play").onclick = togglePlay;
+  $("rep-btn").onclick = toggleRepeat;
+  $("rep-less").onclick = () => adjustRepeat(-1);
+  $("rep-more").onclick = () => adjustRepeat(1);
   $("mode-btn").onclick = cycleMode;
   $("rate-btn").onclick = cycleRate;
   $("list-btn").onclick = openSheet;
@@ -1277,6 +1296,9 @@ function init() {
     else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
     else if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
     else if (e.key === "r" || e.key === "R") cycleMode();
+    else if (e.key === "a" || e.key === "A") toggleRepeat();
+    else if (e.key === "[") adjustRepeat(-1);
+    else if (e.key === "]") adjustRepeat(1);
     else if (e.key === "s" || e.key === "S") cycleRate();
     else if (e.key === "c" || e.key === "C") recording.compare();
     else if (e.key === "t" || e.key === "T") togglePref("ko");
@@ -1409,17 +1431,6 @@ function countBuffering(s) {
   renderDiag();
 }
 
-// 문장 반복 버튼 (카드 위 줄, 줄글의 지금 문장 끝). 누르기는 카드·문장 누르기(재생)와 따로
-function loopButton(cls, onClick) {
-  const b = el("button", `loop-btn ${cls}`);
-  b.setAttribute("aria-pressed", "false");
-  b.setAttribute("aria-label", "이 문장 반복");
-  b.title = "이 문장 반복 재생 (다시 누르면 끄기)";
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LOOP_PATH}"/></svg>`;
-  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
-  return b;
-}
-
 // ---- 문장 카드 ----
 function buildCards() {
   const track = $("track");
@@ -1431,7 +1442,6 @@ function buildCards() {
     const head = el("div", "card-head");
     if (c) head.append(el("span", "rank", c.rank), el("span", "card-clip", c.title_ko || c.title), el("span", "card-pos", `${n - c.from + 1}/${c.to - c.from + 1}`));
     else head.append(el("span", "card-clip", fmt(s.start)), el("span", "card-pos", `${n + 1}/${S.length}`));
-    head.append(loopButton("card-loop", () => { if (!dragged) toggleRepeat(n); }));
     const body = el("div", "card-body");
     body.append(el("p", "card-en", s.text));
     if (s.ko) body.append(el("p", "card-ko", s.ko));
@@ -1535,7 +1545,6 @@ function showCard(n) {
   shownCard = n;
   cardEls[n].classList.add("active");
   proseEls[n].classList.add("active");
-  placeProseLoop();
   placeTrack(0, moved);
   if (moved) followProse(true);
 }
@@ -1573,8 +1582,10 @@ function buildProse() {
     span.append(el("span", "ps-en", proseText(s.text)));
     // 합친 카드의 번역은 카드에서는 문장마다 줄을 나누지만 줄글에서는 이어 쓴다
     if (s.ko) span.append(el("span", "ps-ko", s.ko.replace(/\n/g, " ")));
-    // 문장을 누르면 (지금 문장이어도) 그 문장 처음부터 재생 (재생 방식대로). 멈춤은 재생 버튼·스페이스로
+    // 문장을 누르면 (지금 문장이어도) 그 문장 처음부터 재생 (재생 방식대로). 멈춤은 재생 버튼·스페이스로.
+    // 길게 눌러 구간을 고른 뒤 따라오는 click은 무시한다
     span.addEventListener("click", () => {
+      if (proseSel?.done) { proseSel = null; return; }
       proseFollow = true;
       goCard(n);
       renderFollow();
@@ -1583,15 +1594,15 @@ function buildProse() {
     proseEls.push(span);
   });
   // 손으로 스크롤하면 따라가기를 멈춘다 (코드가 스크롤할 때는 이 이벤트가 오지 않는다)
-  const stop = () => { if (proseFollow) { proseFollow = false; renderFollow(); } };
+  const stop = () => { if (proseFollow && !proseSel?.on) { proseFollow = false; renderFollow(); } };
   box.addEventListener("wheel", stop, { passive: true });
   box.addEventListener("touchmove", stop, { passive: true });
-  placeProseLoop();
+  setupProseSelect();
   $("prose-follow").onclick = () => { proseFollow = true; renderFollow(); followProse(true, true); };
 }
 // 지금 문장을 줄글 칸의 위쪽 1/3쯤으로 (따라가는 중일 때만, force면 따라가기와 상관없이)
 function followProse(smooth, force) {
-  if (!prefs.prose || immersive || (!proseFollow && !force)) return;
+  if (!prefs.prose || immersive || (!proseFollow && !force) || proseSel?.on) return;
   const box = $("prose"), e = proseEls[shownCard];
   if (!e) return;
   const top = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - box.clientHeight / 3);
@@ -1599,12 +1610,72 @@ function followProse(smooth, force) {
   const near = Math.abs(top - box.scrollTop) < box.clientHeight * 1.5;
   box.scrollTo({ top, behavior: smooth && near ? "smooth" : "auto" });
 }
-// 줄글의 반복 버튼은 하나: 지금 문장의 영어 뒤로 옮겨 붙인다
-const proseLoop = loopButton("ps-loop", () => toggleRepeat(shownCard));
-function placeProseLoop() {
-  const e = proseEls[shownCard];
-  if (e) e.querySelector(".ps-en").after(proseLoop);
-  renderRepeat();
+// 줄글에서 문장을 길게 누르고 (손을 떼지 않고) 위아래로 끌면 문장 단위로 구간을 골라, 손을 떼면 그 구간을 반복한다.
+// 손가락은 touch 이벤트(고르는 동안 스크롤을 막아야 해서 passive가 아닌 touchmove), 마우스는 mouse 이벤트로 받는다
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP_PX = 10;  // 길게 누르기 전에 이만큼 움직이면 스크롤로 본다
+function setupProseSelect() {
+  const box = $("prose");
+  const mark = () => {
+    const a = Math.min(proseSel.n, proseSel.end), b = Math.max(proseSel.n, proseSel.end);
+    proseEls.forEach((e, n) => e.classList.toggle("selecting", n >= a && n <= b));
+  };
+  const begin = (target, x, y) => {
+    const ps = target.closest?.(".ps");
+    proseSel = null;
+    if (!ps || !ready) return;
+    const n = +ps.dataset.n;
+    proseSel = { n, end: n, x, y, on: false, done: false };
+    proseSel.timer = setTimeout(() => {
+      proseSel.on = true;
+      navigator.vibrate?.(15);
+      mark();
+    }, LONG_PRESS_MS);
+  };
+  // 고르는 중이면 true (스크롤을 막아야 함)
+  const move = (x, y) => {
+    if (!proseSel || proseSel.done) return false;
+    if (!proseSel.on) {
+      if (Math.hypot(x - proseSel.x, y - proseSel.y) > LONG_PRESS_SLOP_PX) { clearTimeout(proseSel.timer); proseSel = null; }
+      return false;
+    }
+    const ps = document.elementFromPoint(x, y)?.closest(".ps");
+    if (ps && +ps.dataset.n !== proseSel.end) { proseSel.end = +ps.dataset.n; mark(); }
+    // 칸 위아래 가장자리에서는 그쪽으로 스크롤해 더 고를 수 있게
+    const r = box.getBoundingClientRect();
+    if (y < r.top + 36) box.scrollTop -= 14;
+    else if (y > r.bottom - 36) box.scrollTop += 14;
+    return true;
+  };
+  // 손을 뗐다: 고르는 중이었으면 그 구간을 반복하고 true (뒤따르는 click은 무시)
+  const end = () => {
+    if (!proseSel || proseSel.done) return false;
+    clearTimeout(proseSel.timer);
+    if (!proseSel.on) { proseSel = null; return false; }
+    const a = Math.min(proseSel.n, proseSel.end), b = Math.max(proseSel.n, proseSel.end);
+    proseSel.on = false;
+    proseSel.done = true;
+    proseEls.forEach((e) => e.classList.remove("selecting"));
+    setRepeat(a, b);
+    return true;
+  };
+  box.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) begin(e.target, e.touches[0].clientX, e.touches[0].clientY);
+    else if (proseSel) { clearTimeout(proseSel.timer); proseSel = null; }
+  }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    if (move(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault();
+  }, { passive: false });
+  box.addEventListener("touchend", (e) => { if (end()) e.preventDefault(); });
+  box.addEventListener("touchcancel", () => {
+    if (proseSel) clearTimeout(proseSel.timer);
+    proseEls.forEach((e) => e.classList.remove("selecting"));
+    proseSel = null;
+  });
+  box.addEventListener("mousedown", (e) => { if (e.button === 0) begin(e.target, e.clientX, e.clientY); });
+  window.addEventListener("mousemove", (e) => { if (proseSel && !proseSel.done && e.buttons & 1) move(e.clientX, e.clientY); });
+  window.addEventListener("mouseup", () => end());
+  box.addEventListener("contextmenu", (e) => { if (proseSel) e.preventDefault(); });
 }
 function renderFollow() { $("prose-follow").hidden = proseFollow; }
 function setView(prose) {
@@ -1723,10 +1794,17 @@ function togglePref(k) {
 function queueMode() { return MODES.find((m) => m[0] === mode)[2]; }
 
 // 문장 n을 재생하기 전에 범위를 정한다: 클립 재생 방식이면 n이 든 클립, 아니면(한 문장·전체·클립 밖 문장) 범위 없이
+// 구간 반복 중이면 구간 안 문장은 구간을 되풀이하고, 구간 밖 문장으로 가면 반복을 푼다
 function target(n) {
   clearTimeout(nextTimer);
-  stopRepeat(false);  // 다른 재생을 시작하면 카드 반복은 풀린다
-  queue.setMode(queueMode());  // 반복을 끄고 마저 듣던 한 번("one")에서도 원래 방식으로
+  if (rep && (n < rep.from || n > rep.to)) { rep = null; renderRepeat(); }
+  if (rep) {
+    applyRepeat();
+    current = null;
+    renderClipList();
+    return;
+  }
+  queue.setMode(queueMode());
   const i = CLIP_MODES.includes(mode) ? S[n].clip : -1;
   current = i >= 0 ? i : null;
   queue.setRange(current === null ? null : { from: clips[i].from, to: clips[i].to });
@@ -1736,6 +1814,7 @@ function target(n) {
 // 영상에서 직접 다른 곳으로 옮겼다: 클립·한 문장 재생을 그만두고 자유롭게 보게 둔다 (영상은 멈추지 않고, 카드는 계속 따라간다)
 function release() {
   clearTimeout(nextTimer);
+  if (rep) { rep = null; renderRepeat(); }
   queue.release();
   current = null;
   renderClipList();
@@ -1797,31 +1876,62 @@ function togglePlay() {
   queue.toggle();
 }
 
-// 카드 안 반복 버튼: 재생 방식과 상관없이 문장 n을 반복 재생한다 (한 문장 반복과 같은 규칙, 이 카드에만).
-// 다시 누르면 지금 듣는 한 번은 마저 듣고 멈춘다. 다른 문장으로 넘기거나 멈추거나 재생 방식을 바꾸면 풀린다
-function toggleRepeat(n) {
+// ---- 구간 반복: 재생 방식과 상관없이 문장 from–to를 되풀이한다 (컨트롤러의 반복 버튼, 줄글에서 길게 눌러 고르기).
+// 한 문장이면 한 문장 반복(0.5초 쉬고 다시), 여러 문장이면 묶음 반복(1초 쉬고 처음부터). 클립 경계는 넘어도 된다.
+// 구간 안에서 문장을 옮기거나 멈췄다 다시 재생해도 유지되고, 구간 밖 문장으로 가거나 재생 방식을 고르거나 영상에서 직접 옮기면 풀린다
+function applyRepeat() {
+  const one = rep.from === rep.to;
+  queue.setRange(one ? null : rep);
+  queue.setMode(one ? "loop" : "all");
+}
+function setRepeat(from, to) {
   if (!ready) return;
-  if (repeatN === n) { stopRepeat(true); return; }
   started = true;
-  if (shownCard !== n) showCard(n);
-  target(n);
-  queue.setRange(null);
-  queue.setMode("loop");
-  queue.playAt(n, true);
-  repeatN = n;
+  clearTimeout(nextTimer);
+  rep = { from: Math.max(0, from), to: Math.min(S.length - 1, to) };
+  applyRepeat();
+  current = null;
+  renderClipList();
+  queue.playAt(rep.from, true);
   renderRepeat();
 }
-// finish: 재생 중이면 지금 한 번은 마저 듣고 멈춘다. 재생 목록의 방식은 다음 재생(target) 때 원래대로 돌아간다
-function stopRepeat(finish) {
-  if (repeatN < 0) return;
-  repeatN = -1;
-  if (queue) queue.setMode(finish && queue.isPlaying() ? "one" : queueMode());
+// 반복 버튼: 꺼져 있으면 지금 문장 하나를 반복, 켜져 있으면 반복만 풀고 계속 재생한다
+function toggleRepeat() {
+  if (rep) stopRepeat();
+  else setRepeat(shownCard, shownCard);
+}
+function stopRepeat() {
+  if (!rep) return;
+  const r = rep;
+  rep = null;
+  renderRepeat();
+  if (!queue || !started) return;
+  // 되감기 전에 쉬는 중이었으면 구간 다음 문장부터, 아니면 듣던 자리에서 재생 방식대로 이어서
+  if (queue.isPlaying() && media.paused) playAt(r.to + 1);
+  else target(queue.current());
+}
+// [+] 다음 문장 붙이기, [−] 끝 문장 빼기 (구간 첫 문장은 남는다)
+function adjustRepeat(d) {
+  if (!rep) return;
+  const to = Math.max(rep.from, Math.min(S.length - 1, rep.to + d));
+  if (to === rep.to) return;
+  rep.to = to;
+  applyRepeat();
+  // 듣던 문장을 뺐으면 구간 처음부터
+  if (queue.isPlaying() && queue.current() > to) queue.playAt(rep.from, true);
   renderRepeat();
 }
 function renderRepeat() {
-  document.querySelectorAll('.loop-btn[aria-pressed="true"]').forEach((b) => b.setAttribute("aria-pressed", "false"));
-  if (repeatN >= 0) cardEls[repeatN].querySelector(".card-loop").setAttribute("aria-pressed", "true");
-  if (repeatN >= 0 && repeatN === shownCard) proseLoop.setAttribute("aria-pressed", "true");
+  const on = !!rep;
+  $("rep-btn").setAttribute("aria-pressed", String(on));
+  $("rep-bar").hidden = !on;
+  cardEls.forEach((e, n) => e.classList.toggle("in-rep", on && n >= rep.from && n <= rep.to));
+  proseEls.forEach((e, n) => e.classList.toggle("in-rep", on && n >= rep.from && n <= rep.to));
+  if (!on) return;
+  const k = rep.to - rep.from + 1;
+  $("rep-label").textContent = `${k === 1 ? "한 문장" : `문장 ${k}개`} 반복 · ${fmt(S[rep.from].start)}–${fmt(S[rep.to].end)}`;
+  $("rep-less").disabled = rep.to === rep.from;
+  $("rep-more").disabled = rep.to === S.length - 1;
 }
 
 function setMode(m) {
@@ -1830,8 +1940,7 @@ function setMode(m) {
   $("mode-btn").textContent = MODES.find((x) => x[0] === m)[1];
   if (m !== "next") clearTimeout(nextTimer);
   if (!queue) return;
-  repeatN = -1;  // 재생 방식을 고르면 카드 반복은 풀고 새 방식으로
-  renderRepeat();
+  if (rep) { rep = null; renderRepeat(); }  // 재생 방식을 고르면 구간 반복은 풀고 새 방식으로
   queue.setMode(queueMode());
   // 재생 중이면 지금 문장부터 새 방식의 범위로 (클립 방식 ↔ 범위 없음)
   if (started && queue.isPlaying()) target(queue.current());
@@ -1885,11 +1994,9 @@ function tick() {
     const c = current === null ? null : clips[current], seg = queue.segment();
     const off = (c && (t < c.start - DRIFT_SECONDS || t > c.end + DRIFT_SECONDS))
       || (seg >= 0 && (t < S[seg].start - DRIFT_SECONDS || t > S[seg].end + DRIFT_SECONDS));
-    if (off && !media.seeking()) release();
+    const offRep = rep && (t < S[rep.from].start - DRIFT_SECONDS || t > S[rep.to].end + DRIFT_SECONDS);
+    if ((off || offRep) && !media.seeking()) release();
     queue.tick();
-    // 카드 반복 중에 멈췄으면 (카드 누르기·녹음·영상의 멈춤 버튼) 반복도 푼다. 재생 목록이 되감으려고 잠깐 멈추는 사이
-    // (pause 뒤 쉬는 구간 타이머를 걸기 전)에 보지 않게 플레이어 이벤트가 아니라 여기서 본다
-    if (repeatN >= 0 && !queue.isPlaying()) stopRepeat(false);
   }
   // 진행 막대: 클립 안이면 클립 진행, 밖이면 영상 전체 진행 (컨트롤러 위), 지금 문장 진행 (카드 아래)
   const ci = current ?? (shownSentence >= 0 && S[shownSentence].clip >= 0 ? S[shownSentence].clip : null);
