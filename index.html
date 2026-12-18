@@ -1600,12 +1600,17 @@ function buildProse() {
   setupProseSelect();
   $("prose-follow").onclick = () => { proseFollow = true; renderFollow(); followProse(true, true); };
 }
-// 지금 문장을 줄글 칸의 위쪽 1/3쯤으로 (따라가는 중일 때만, force면 따라가기와 상관없이)
+// 지금 문장을 줄글 칸의 맨 위로 (따라가는 중일 때만, force면 따라가기와 상관없이).
+// 클립의 첫 문장이면 클립 제목도 함께 보이게 제목을 맨 위로
+const PROSE_TOP_GAP_PX = 12;
 function followProse(smooth, force) {
   if (!prefs.prose || immersive || (!proseFollow && !force) || proseSel?.on) return;
   const box = $("prose"), e = proseEls[shownCard];
   if (!e) return;
-  const top = Math.max(0, e.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - box.clientHeight / 3);
+  const head = e.parentElement.previousElementSibling?.classList.contains("pclip-head")
+    && e.parentElement.firstElementChild === e ? e.parentElement.previousElementSibling : null;
+  const r = (head || e).getBoundingClientRect();
+  const top = Math.max(0, r.top - box.getBoundingClientRect().top + box.scrollTop - PROSE_TOP_GAP_PX);
   // 멀리 옮길 때(클립 이동 등)는 바로: 부드러운 스크롤은 거리에 비례해 1초 넘게 걸려 그동안 엉뚱한 곳이 보인다
   const near = Math.abs(top - box.scrollTop) < box.clientHeight * 1.5;
   box.scrollTo({ top, behavior: smooth && near ? "smooth" : "auto" });
@@ -1894,6 +1899,10 @@ function setRepeat(from, to) {
   renderClipList();
   queue.playAt(rep.from, true);
   renderRepeat();
+  // 반복을 걸면 (손으로 스크롤했거나 길게 누르다 손가락이 살짝 움직여 따라가기가 꺼졌어도) 구간 첫 문장으로 따라간다
+  proseFollow = true;
+  renderFollow();
+  followProse(true);
 }
 // 반복 버튼: 꺼져 있으면 지금 문장 하나를 반복, 켜져 있으면 반복만 풀고 계속 재생한다
 function toggleRepeat() {
