@@ -148,6 +148,7 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
   overflow: hidden; overflow: clip;  /* clip: 포커스 이동 등으로 상자가 옆으로 스크롤되지 않게 (트랙 위치는 transform만) */
   --side: 7%; padding: 10px 0;
   touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;  /* 카드를 길게 눌러 반복: 길게 누르기 메뉴가 뜨지 않게 */
 }
 .track { display: flex; gap: 8px; height: 100%; will-change: transform; }
 .track.anim { transition: transform 0.25s ease-out; }
@@ -177,6 +178,12 @@ body:not(.show-ko) .card-ko, .no-ko .card-ko, .no-ko [data-pref="ko"] { display:
 .card .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); }
 /* 구간 반복에 든 카드: 위쪽에 파란 띠 */
 .card.in-rep::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent); }
+/* 반복 중인 카드: 문장 순서 앞에 작은 반복 표시 (버튼이 아니다. 켜고 끄기는 카드를 길게 누르기) */
+.card.in-rep .card-pos { color: var(--accent); font-weight: 600; }
+.card.in-rep .card-pos::before {
+  content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
 /* ---- 컨트롤러: 설정 칩 한 줄 + 버튼 한 줄 (말하기 · 재생 · 비교).
    문장 넘기기는 카드 밀기가 맡고, 재생은 카드 누르기로도 된다. 그래서 가장 자주 누르는(누른 채로 있는) 말하기를
@@ -206,25 +213,25 @@ body:not(.hand-left) .pos { margin-right: auto; }
 /* 누르는 동안 녹음: 길게 눌러도 텍스트 선택·메뉴가 뜨지 않게 */
 .pad.rec { -webkit-touch-callout: none; touch-action: none; white-space: nowrap; background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; font-size: 0.95rem; }
 .pad.rec[aria-pressed="true"] { background: var(--bad); border-color: var(--bad); color: #fff; }
-#play { grid-area: play; } #rec-btn { grid-area: rec; } #cmp-btn { grid-area: cmp; } #rep-btn { grid-area: rep; }
+#play { grid-area: play; } #rec-btn { grid-area: rec; } #cmp-btn { grid-area: cmp; }
 .ctl-pads {
   display: grid; gap: 6px; margin-top: 5px; grid-template-rows: 46px;
-  /* 오른손: 비교 · 재생 · 반복 · 말하기 (말하기가 오른쪽) */
-  grid-template-columns: 52px 52px 52px minmax(0, 1fr);
-  grid-template-areas: "cmp play rep rec";
+  /* 오른손: 비교 · 재생 · 말하기 (말하기가 오른쪽) */
+  grid-template-columns: 52px 52px minmax(0, 1fr);
+  grid-template-areas: "cmp play rec";
 }
-/* 왼손: 말하기 · 반복 · 재생 · 비교 (말하기가 왼쪽) */
+/* 왼손: 말하기 · 재생 · 비교 (말하기가 왼쪽) */
 .hand-left .ctl-pads {
-  grid-template-columns: minmax(0, 1fr) 52px 52px 52px;
-  grid-template-areas: "rec rep play cmp";
+  grid-template-columns: minmax(0, 1fr) 52px 52px;
+  grid-template-areas: "rec play cmp";
 }
-.pad.rep[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* 구간 반복 줄: 반복을 켜면 칩 줄 위에. [−] 끝 문장 빼기, [+] 다음 문장 붙이기 */
+/* 구간 반복 줄 (줄글 보기에서만): 반복을 켜면 칩 줄 위에. [−] 끝 문장 빼기, [+] 다음 문장 붙이기, [✕] 반복 끄기.
+   카드 보기는 지금 카드 하나만 반복하므로 구간 줄 없이 카드의 반복 표시로 알린다 */
 .rep-bar {
   display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 4px 4px 10px;
   border-radius: 10px; background: var(--active-bg); color: var(--accent); font-size: 0.8rem; font-weight: 600;
 }
-.rep-bar[hidden] { display: none; }
+.rep-bar[hidden], body:not(.view-prose) .rep-bar, body.immersive .rep-bar { display: none; }
 .rep-bar svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
 .rep-bar span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .rep-bar button {
@@ -353,7 +360,7 @@ body.immersive #view-btn { display: none; }
 /* ---- 몰입 모드 (⛶, F): 영상을 화면 가득, 문장 카드와 컨트롤러를 영상 위에 겹친다.
    Android Chrome 기준: 페이지 전체(html)를 전체 화면으로 띄운다 (영상 요소만 띄우면 그 위에 카드를 그릴 수 없다).
    전체 화면이 안 되는 곳에서도 화면을 꽉 채운 배치는 그대로 쓴다.
-   영상 위 투명한 막(.shield)을 누르면 제목 줄·컨트롤러가 나왔다가 3초 뒤 숨는다. 숨어 있어도 카드 밀기·누르기와 🎙 말하기는 된다.
+   영상 위에는 투명한 막(.shield)을 덮어 YouTube 임베드가 손가락을 가져가지 않게 한다. 제목 줄·컨트롤러는 늘 보인다.
    카드는 입이 가리지 않게 아래쪽 띠 안에만, 문장 길이만큼만 차지한다 ---- */
 .shield { display: none; }
 body.immersive {
@@ -380,7 +387,7 @@ body.immersive.short .video-frame { width: min(100%, calc(100vh * 9 / 16)); }
 body.immersive .shield { display: block; z-index: 1; -webkit-tap-highlight-color: transparent; }
 body.immersive .top { z-index: 3; padding-top: calc(6px + env(safe-area-inset-top)); background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0)); }
 body.immersive .notice { z-index: 3; }
-/* 카드 띠: 빈 곳은 영상 막(.shield)이 눌리게 통과시키고, 카드는 띠 아래쪽에 붙인다 */
+/* 카드 띠: 빈 곳은 영상 막(.shield)으로 통과시키고, 카드는 띠 아래쪽에 붙인다 */
 body.immersive .cards { z-index: 2; --side: 4%; padding: 0 0 6px; pointer-events: none; }
 body.immersive .track { align-items: flex-end; }
 /* 옆 카드는 숨긴다 (영상 위에 글자가 가장자리에 걸치지 않게). 밀면 미끄러져 들어오며 나타난다 */
@@ -395,13 +402,6 @@ body.immersive .card-en { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6)
 body.immersive .card-ko { color: rgba(255, 255, 255, 0.8); margin-top: 4px; }
 body.immersive .player { z-index: 3; background: rgba(0, 0, 0, 0.62); border: 0; border-radius: 0; }
 body.immersive .ctl-pads { grid-template-rows: 42px; }
-/* 숨긴 상태: 제목 줄·설정 칩·재생·비교를 숨기고 진행 막대와 🎙 말하기만 (엄지 쪽 아래 구석) */
-body.immersive.ui-off .top, body.immersive.ui-off .ctl-row, body.immersive.ui-off #play, body.immersive.ui-off #cmp-btn,
-body.immersive.ui-off #rep-btn, body.immersive.ui-off .rep-bar { display: none; }
-body.immersive.ui-off .player { background: transparent; }
-body.immersive.ui-off .ctl-pads { grid-template-columns: 128px; grid-template-areas: "rec"; justify-content: end; }
-body.immersive.ui-off.hand-left .ctl-pads { justify-content: start; }
-body.immersive.ui-off .pad.rec { opacity: 0.85; }
 /* 가로 화면: 카드를 가운데 좁게 (자막처럼), 띠는 조금 높게 */
 @media (orientation: landscape) and (max-height: 500px) {
   body.immersive #study { --cards-h: 36vh; }
@@ -474,6 +474,7 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
       <span id="rep-label"></span>
       <button id="rep-less" aria-label="끝 문장 빼기" title="끝 문장 빼기 ([)">−</button>
       <button id="rep-more" aria-label="다음 문장 붙이기" title="다음 문장 붙이기 (])">+</button>
+      <button id="rep-off" aria-label="반복 끄기" title="반복 끄기 (A)">✕</button>
     </div>
     <div class="ctl-row">
       <span class="pos" id="pos"></span>
@@ -484,9 +485,6 @@ body.immersive.ui-off .pad.rec { opacity: 0.85; }
     <div class="ctl-pads">
       <button class="pad play" id="play" aria-label="재생" title="재생/멈춤 (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15L19.5 12z"/></svg>
-      </button>
-      <button class="pad rep" id="rep-btn" aria-pressed="false" aria-label="구간 반복" title="지금 문장 반복 / 끄기 (A)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
       </button>
       <button class="pad rec" id="rec-btn" aria-pressed="false" title="누르는 동안 녹음 (V)">🎙 말하기</button>
       <button class="pad" id="cmp-btn" disabled title="내 녹음 → 원본 (C)">비교</button>
@@ -1279,7 +1277,7 @@ function init() {
   buildProse();
 
   $("play").onclick = togglePlay;
-  $("rep-btn").onclick = toggleRepeat;
+  $("rep-off").onclick = stopRepeat;
   $("rep-less").onclick = () => adjustRepeat(-1);
   $("rep-more").onclick = () => adjustRepeat(1);
   $("mode-btn").onclick = cycleMode;
@@ -1450,6 +1448,8 @@ function buildCards() {
     // 지금 카드를 누르면 재생/멈춤, 옆 카드를 누르면 그 문장부터 (밀고 난 뒤의 click은 무시)
     card.addEventListener("click", () => {
       if (dragged) return;
+      // 길게 누르기는 화면에 보이지 않으므로 반복을 한 번도 안 써 봤으면 처음 누를 때 한 번 알려 준다
+      if (!store.get("rephint")) { store.set("rephint", "1"); flash("카드를 길게 누르면 이 문장을 반복합니다", 3500); }
       if (n === shownCard && n === shownSentence) togglePlay();
       else goCard(n);
     });
@@ -1461,16 +1461,30 @@ function buildCards() {
 
 // 카드를 좌우로 밀기. 놓을 때 충분히 밀었거나 빠르게 튕겼으면 이웃 카드로, 아니면 제자리로.
 // 손가락은 touch 이벤트로 받는다: Chrome은 손가락을 움직이기 시작하면 pointer 이벤트를 취소(pointercancel)하기도 한다.
-// 마우스(PC)는 pointer 이벤트로 받는다
+// 마우스(PC)는 pointer 이벤트로 받는다.
+// 움직이지 않고 LONG_PRESS_MS 동안 누르고 있으면 그 카드 반복을 켜거나 끈다 (toggleCardRepeat)
 let dragged = false;
 function setupSwipe() {
   const box = $("cards");
-  let g = null;  // {x, y, t, dx, on, pid: 마우스 pointerId}
-  const start = (x, y, pid) => { g = { x, y, t: performance.now(), dx: 0, on: false, pid }; dragged = false; };
+  let g = null;  // {x, y, t, dx, on, pid: 마우스 pointerId, timer, long: 길게 눌러 반복을 바꿨음}
+  const start = (x, y, pid, target) => {
+    if (g) clearTimeout(g.timer);
+    const mine = g = { x, y, t: performance.now(), dx: 0, on: false, pid };
+    dragged = false;
+    const card = target?.closest?.(".card");
+    if (!card) return;
+    mine.timer = setTimeout(() => {
+      if (g !== mine || mine.on) return;
+      mine.long = true;
+      dragged = true;  // 손을 뗄 때 오는 click(재생/멈춤)은 무시
+      toggleCardRepeat(+card.dataset.n);
+    }, LONG_PRESS_MS);
+  };
   // 움직임을 반영하고, 카드 밀기로 정해졌으면 true
   const move = (x, y) => {
-    if (!g) return false;
+    if (!g || g.long) return false;
     const dx = x - g.x, dy = y - g.y;
+    if (Math.hypot(dx, dy) > LONG_PRESS_SLOP_PX) clearTimeout(g.timer);
     if (!g.on) {
       if (Math.abs(dy) > SWIPE_START_PX && Math.abs(dy) > Math.abs(dx)) { g = null; return false; }  // 세로: 카드 안 스크롤
       if (Math.abs(dx) < SWIPE_START_PX) return false;
@@ -1487,7 +1501,10 @@ function setupSwipe() {
   const end = (cancel) => {
     const was = g;
     g = null;
-    if (!was || !was.on) return;
+    if (!was) return;
+    clearTimeout(was.timer);
+    if (was.long) { setTimeout(() => { dragged = false; }, 400); return; }  // 손을 뗀 뒤 늦게 오는 click도 무시
+    if (!was.on) return;
     dragged = true;
     setTimeout(() => { dragged = false; }, 0);  // 이어서 오는 click 하나만 무시
     const w = cardEls[0].offsetWidth, dist = Math.abs(was.dx);
@@ -1499,7 +1516,7 @@ function setupSwipe() {
   };
 
   box.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY);
+    if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY, undefined, e.target);
     else end(true);  // 두 손가락: 확대 등은 브라우저에
   }, { passive: true });
   box.addEventListener("touchmove", (e) => {
@@ -1510,11 +1527,12 @@ function setupSwipe() {
 
   box.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button > 0) return;
-    start(e.clientX, e.clientY, e.pointerId);
+    start(e.clientX, e.clientY, e.pointerId, e.target);
   });
   box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") move(e.clientX, e.clientY); });
   box.addEventListener("pointerup", (e) => { if (e.pointerType === "mouse") end(false); });
   box.addEventListener("pointercancel", (e) => { if (e.pointerType === "mouse") end(true); });
+  box.addEventListener("contextmenu", (e) => e.preventDefault());  // Android: 길게 누르면 뜨는 메뉴
   // overflow: clip을 모르는 브라우저에서 포커스 이동이 상자를 옆으로 스크롤해도 되돌린다
   box.addEventListener("scroll", () => { box.scrollLeft = 0; });
 }
@@ -1646,14 +1664,19 @@ function setupProseSelect() {
       return false;
     }
     const ps = document.elementFromPoint(x, y)?.closest(".ps");
-    if (ps && +ps.dataset.n !== proseSel.end) { proseSel.end = +ps.dataset.n; mark(); }
+    if (ps && +ps.dataset.n !== proseSel.end) {
+      proseSel.end = +ps.dataset.n;
+      if (proseSel.end !== proseSel.n) proseSel.dragged = true;  // 다른 문장까지 끌었다 (처음 문장으로 돌아와도 고르기)
+      mark();
+    }
     // 칸 위아래 가장자리에서는 그쪽으로 스크롤해 더 고를 수 있게
     const r = box.getBoundingClientRect();
     if (y < r.top + 36) box.scrollTop -= 14;
     else if (y > r.bottom - 36) box.scrollTop += 14;
     return true;
   };
-  // 손을 뗐다: 고르는 중이었으면 그 구간을 반복하고 true (뒤따르는 click은 무시)
+  // 손을 뗐다: 고르는 중이었으면 true (뒤따르는 click은 무시).
+  // 반복 중인 구간 안 문장을 끌지 않고 뗐으면 반복을 끄고 (카드를 길게 누르기와 같다), 아니면 고른 구간을 반복한다
   const end = () => {
     if (!proseSel || proseSel.done) return false;
     clearTimeout(proseSel.timer);
@@ -1662,7 +1685,13 @@ function setupProseSelect() {
     proseSel.on = false;
     proseSel.done = true;
     proseEls.forEach((e) => e.classList.remove("selecting"));
+    if (!proseSel.dragged && rep && proseSel.n >= rep.from && proseSel.n <= rep.to) {
+      stopRepeat();
+      flash("반복 끔", 1500);
+      return true;
+    }
     setRepeat(a, b);
+    flash(a === b ? "이 문장 반복" : `문장 ${b - a + 1}개 반복`, 1500);
     return true;
   };
   box.addEventListener("touchstart", (e) => {
@@ -1692,24 +1721,16 @@ function setView(prose) {
   $("view-btn").setAttribute("title", `${prose ? "카드로" : "줄글로"} 보기 (P)`);
   proseFollow = true;
   renderFollow();
+  if (!prose) narrowRepeat();
   // 숨어 있던 칸은 크기가 0이었으므로 보이게 된 뒤 자리를 다시 잡는다
   requestAnimationFrame(() => { placeTrack(0, false); followProse(false, true); });
 }
 
-// ---- 몰입 모드: 영상을 화면 가득, 카드·컨트롤러는 영상 위에. 제목 줄·컨트롤러는 영상을 누르면 나왔다가 UI_HIDE_MS 뒤 숨는다 ----
-const UI_HIDE_MS = 3000;
+// ---- 몰입 모드: 영상을 화면 가득, 카드·컨트롤러는 영상 위에 ----
 let immersive = false;
-let uiTimer = null;
 let ownFullscreen = false;  // 몰입 모드가 띄운 전체 화면 (Android 뒤로 가기·Esc로 전체 화면을 나가면 몰입 모드도 나간다)
 function setupImmersive() {
   $("full-btn").onclick = () => setImmersive(!immersive);
-  $("shield").addEventListener("click", () => (document.body.classList.contains("ui-off") ? showUi() : hideUi(true)));
-  // 보이는 동안 제목 줄·컨트롤러를 만지면 숨기기를 미룬다 (숨은 상태에서 🎙를 눌러도 나머지는 나오지 않는다: 누르는 동안 배치가 바뀌지 않게)
-  for (const id of ["controller", "study"]) {
-    $(id).addEventListener("pointerdown", (e) => {
-      if (immersive && !document.body.classList.contains("ui-off") && (id === "controller" || e.target.closest(".top"))) showUi();
-    });
-  }
   document.addEventListener("fullscreenchange", () => {
     if (document.fullscreenElement || !ownFullscreen) return;
     ownFullscreen = false;
@@ -1723,34 +1744,16 @@ function setImmersive(on) {
   $("full-btn").setAttribute("aria-pressed", String(on));
   // 담은 영상의 기본 컨트롤은 카드 밑으로 비치고 막(.shield)에 가려 누를 수도 없어 몰입 모드에서는 끈다
   if (video) video.controls = !on;
+  if (on) narrowRepeat();  // 몰입 모드도 카드 보기
   if (on) {
     const root = document.documentElement;
     if (!document.fullscreenElement && root.requestFullscreen) {
       root.requestFullscreen({ navigationUI: "hide" }).then(() => { ownFullscreen = true; }, () => {});
     }
-    showUi();
   } else {
-    clearTimeout(uiTimer);
-    document.body.classList.remove("ui-off");
     if (ownFullscreen && document.fullscreenElement) { ownFullscreen = false; document.exitFullscreen().catch(() => {}); }
   }
   requestAnimationFrame(() => { placeTrack(0, false); followProse(false, true); });
-}
-function showUi() {
-  document.body.classList.remove("ui-off");
-  clearTimeout(uiTimer);
-  uiTimer = setTimeout(() => hideUi(false), UI_HIDE_MS);
-}
-// now: 영상을 눌러 바로 숨긴다. 아니면 정보·클립 목록이 열려 있거나 녹음 중일 때는 미룬다
-function hideUi(now) {
-  if (!immersive) return;
-  clearTimeout(uiTimer);
-  if (!now && (document.querySelector("details.info[open]") || !$("sheet").hidden || recording?.isRecording())) {
-    uiTimer = setTimeout(() => hideUi(false), UI_HIDE_MS);
-    return;
-  }
-  document.querySelector("details.info[open]")?.removeAttribute("open");
-  document.body.classList.add("ui-off");
 }
 
 // ---- 클립 목록 시트 ----
@@ -1800,10 +1803,14 @@ function togglePref(k) {
 function queueMode() { return MODES.find((m) => m[0] === mode)[2]; }
 
 // 문장 n을 재생하기 전에 범위를 정한다: 클립 재생 방식이면 n이 든 클립, 아니면(한 문장·전체·클립 밖 문장) 범위 없이
-// 구간 반복 중이면 구간 안 문장은 구간을 되풀이하고, 구간 밖 문장으로 가면 반복을 푼다
+// 구간 반복 중이면 구간 안 문장은 구간을 되풀이하고, 구간 밖 문장으로 가면 반복을 푼다.
+// 카드 보기의 반복(카드 하나)은 반복 모드처럼: 다른 카드로 옮기면 그 카드를 이어서 반복한다
 function target(n) {
   clearTimeout(nextTimer);
-  if (rep && (n < rep.from || n > rep.to)) { rep = null; renderRepeat(); }
+  if (rep && (n < rep.from || n > rep.to)) {
+    rep = cardView() && rep.from === rep.to ? { from: n, to: n } : null;
+    renderRepeat();
+  }
   if (rep) {
     applyRepeat();
     current = null;
@@ -1882,9 +1889,11 @@ function togglePlay() {
   queue.toggle();
 }
 
-// ---- 구간 반복: 재생 방식과 상관없이 문장 from–to를 되풀이한다 (컨트롤러의 반복 버튼, 줄글에서 길게 눌러 고르기).
+// ---- 구간 반복: 재생 방식과 상관없이 문장 from–to를 되풀이한다 (카드를 길게 누르기, 줄글에서 길게 눌러 고르기, A).
 // 한 문장이면 한 문장 반복(0.5초 쉬고 다시), 여러 문장이면 묶음 반복(1초 쉬고 처음부터). 클립 경계는 넘어도 된다.
-// 구간 안에서 문장을 옮기거나 멈췄다 다시 재생해도 유지되고, 구간 밖 문장으로 가거나 재생 방식을 고르거나 영상에서 직접 옮기면 풀린다
+// 카드 보기는 지금 카드 하나만 반복하고, 카드를 옮기면 옮긴 카드를 이어서 반복한다 (target). 여러 문장 구간은 줄글에서만.
+// 구간 안에서 문장을 옮기거나 멈췄다 다시 재생해도 유지되고, 줄글에서 구간 밖 문장으로 가거나 재생 방식을 고르거나 영상에서 직접 옮기면 풀린다
+function cardView() { return !prefs.prose || immersive; }
 function applyRepeat() {
   const one = rep.from === rep.to;
   queue.setRange(one ? null : rep);
@@ -1905,10 +1914,29 @@ function setRepeat(from, to) {
   renderFollow();
   followProse(true);
 }
-// 반복 버튼: 꺼져 있으면 지금 문장 하나를 반복, 켜져 있으면 반복만 풀고 계속 재생한다
+// A: 꺼져 있으면 지금 문장 하나를 반복, 켜져 있으면 반복만 풀고 계속 재생한다
 function toggleRepeat() {
   if (rep) stopRepeat();
   else setRepeat(shownCard, shownCard);
+}
+// 카드를 길게 눌렀다: 반복 중인 카드면 반복을 끄고, 아니면 그 카드로 옮겨 반복한다
+function toggleCardRepeat(n) {
+  if (!ready) return;
+  store.set("rephint", "1");
+  navigator.vibrate?.(15);  // 줄글에서 길게 누를 때와 같게
+  if (rep && n >= rep.from && n <= rep.to) { stopRepeat(); flash("반복 끔", 1500); return; }
+  setRepeat(n, n);
+  if (shownCard !== n) showCard(n);
+  flash("이 문장 반복", 1500);
+}
+// 카드 보기로 바꾸면 줄글에서 고른 여러 문장 구간을 지금 문장 하나로 줄인다 (되감지 않고 듣던 문장을 이어서 반복)
+function narrowRepeat() {
+  if (!rep || rep.from === rep.to) return;
+  const k = started ? queue.current() : shownCard;
+  const n = Math.max(rep.from, Math.min(rep.to, k));
+  rep = { from: n, to: n };
+  applyRepeat();
+  renderRepeat();
 }
 function stopRepeat() {
   if (!rep) return;
@@ -1922,7 +1950,7 @@ function stopRepeat() {
 }
 // [+] 다음 문장 붙이기, [−] 끝 문장 빼기 (구간 첫 문장은 남는다)
 function adjustRepeat(d) {
-  if (!rep) return;
+  if (!rep || cardView()) return;
   const to = Math.max(rep.from, Math.min(S.length - 1, rep.to + d));
   if (to === rep.to) return;
   rep.to = to;
@@ -1933,7 +1961,6 @@ function adjustRepeat(d) {
 }
 function renderRepeat() {
   const on = !!rep;
-  $("rep-btn").setAttribute("aria-pressed", String(on));
   $("rep-bar").hidden = !on;
   cardEls.forEach((e, n) => e.classList.toggle("in-rep", on && n >= rep.from && n <= rep.to));
   proseEls.forEach((e, n) => e.classList.toggle("in-rep", on && n >= rep.from && n <= rep.to));
