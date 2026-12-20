@@ -81,13 +81,14 @@ button { font: inherit; color: inherit; }
 a { color: var(--accent); }
 
 /* ---- 한 화면 배치: 위에서부터 제목 줄, 영상, 안내, 문장 카드(남는 높이 전부), 컨트롤러 ---- */
+/* 높이는 html·body(tc-fixed의 100%)를 따른다. 100dvh는 Android 웹앱을 처음 열 때 보이는 높이보다 크게 잡혀
+   컨트롤러가 화면 아래로 잘렸다 (전체 화면을 켰다 끄면 바로잡혔다) */
 #study {
-  height: 100vh; max-width: 820px; margin: 0 auto;
+  height: 100%; max-width: 820px; margin: 0 auto;
   display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   grid-template-areas: "top" "video" "notice" "cards" "ctl";
   padding: env(safe-area-inset-top) 0 0;
 }
-@supports (height: 100dvh) { #study { height: 100dvh; } }
 
 /* ---- 제목 줄 (한 줄). ⓘ를 누르면 영상 정보·설정이 아래로 겹쳐 펼쳐진다 ---- */
 .top { grid-area: top; position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-width: 0; }
