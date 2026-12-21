@@ -138,6 +138,11 @@ h1 { font-size: 0.92rem; line-height: 1.4; margin: 0; min-width: 0; white-space:
 /* 쇼츠: 세로 영상 칸. 화면 높이의 42%까지 (세로 영상은 폭이 좁아 가로 영상보다 조금 더 높게) */
 .short .video-frame { aspect-ratio: 9 / 16; width: calc(42vh * 9 / 16); }
 @supports (height: 100dvh) { .short .video-frame { width: calc(42dvh * 9 / 16); } }
+/* 쇼츠 임베드는 세로 칸에 맞추면 쇼츠 UI(로고·좋아요·공유·제목)를 재생 중에도 띄운다. 넓게(32:9) 띄우면
+   일반 플레이어가 되어 컨트롤이 재생 중에 사라지고, 쇼츠 UI가 붙는 가장자리는 영상 밖 검은 여백이 된다 → 가운데 세로만 보인다.
+   16:9로는 작은 화면(휴대폰)에서 제목 끝이 가운데로 걸친다 */
+.short .video-frame { position: relative; }
+.short #yt { position: absolute; top: 0; left: 50%; height: 100%; width: auto; aspect-ratio: 32 / 9; transform: translateX(-50%); }
 .notice { grid-area: notice; margin: 6px 12px 0; padding: 6px 10px; border-radius: 8px; background: var(--mark); font-size: 0.82rem; }
 .notice:empty { display: none; }
 
