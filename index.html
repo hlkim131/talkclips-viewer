@@ -24,7 +24,13 @@
 }
 .lib-list { list-style: none; margin: 0; padding: 0; }
 .lib-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
-.lib-item a { flex: 1; min-width: 0; padding: 12px 0; color: inherit; text-decoration: none; }
+.lib-item a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.lib-thumb {
+  flex: none; width: 72px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--line);
+  display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+}
+.lib-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lib-text { flex: 1; min-width: 0; }
 .lib-title { font-weight: 600; line-height: 1.4; }
 .lib-meta { color: var(--muted); font-size: 0.8rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .lib-del { flex: none; border: 0; background: none; font-size: 1.1rem; padding: 8px; cursor: pointer; opacity: 0.6; }
@@ -2323,15 +2329,34 @@ function talkclipsReadMedia(text) {
           li.className = "lib-item";
           var a = document.createElement("a");
           a.href = "?v=" + encodeURIComponent(v.id);
+          // 썸네일: YouTube가 주는 16:9 이미지(쇼츠는 가운데 세로 화면, 양옆은 흐림)를 정사각형 가운데로 자른다.
+          // 오디오 소스는 YouTube id가 아니라 🎧. 못 받으면(오프라인 등) 빈 칸으로 둔다.
+          // 지워졌거나 비공개인 영상은 YouTube가 404와 함께 120px 회색 그림을 보내 onerror가 안 불린다: 320px보다 작으면 빈 칸으로
+          var thumb = document.createElement("div");
+          thumb.className = "lib-thumb";
+          if (v.audio) thumb.textContent = "🎧";
+          else {
+            var img = document.createElement("img");
+            img.src = "https://i.ytimg.com/vi/" + encodeURIComponent(v.id) + "/mqdefault.jpg";
+            img.alt = "";
+            img.loading = "lazy";
+            img.onerror = function () { this.remove(); };
+            img.onload = function () { if (this.naturalWidth < 320) this.remove(); };
+            thumb.appendChild(img);
+          }
+          var text = document.createElement("div");
+          text.className = "lib-text";
           var title = document.createElement("div");
           title.className = "lib-title";
-          title.textContent = (v.audio ? "🎧 " : "") + v.title;
+          title.textContent = v.title;
           var meta = document.createElement("div");
           meta.className = "lib-meta";
           meta.textContent = "클립 " + v.clips + " · " + fmtDur(v.seconds) + " · " + v.label +
             (v.media ? (v.audio ? " · 오디오 담김" : " · 영상 담김") : "") + (counts[k] ? " · 🎙 " + counts[k] : "");
-          a.appendChild(title);
-          a.appendChild(meta);
+          text.appendChild(title);
+          text.appendChild(meta);
+          a.appendChild(thumb);
+          a.appendChild(text);
           li.appendChild(a);
           if (v.local) {
             var del = document.createElement("button");
