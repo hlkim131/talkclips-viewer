@@ -2,6 +2,8 @@
  {
   "id": "QFeT0bBojss",
   "title": "The Mike and Louis Fight | Suits",
+  "title_ko": "주유통을 채우라는 말에 터진 싸움과 화해",
+  "summary_ko": "마이크가 일부러 루이를 자극해 주유통을 채우게 하자 오래 쌓인 원망이 터져 둘이 서로 때리며 싸운다. 싸움 직후 마이크가 거짓말을 사과하고, 부모를 차 사고로 잃어 운전을 못 배운 사정을 고백한다. 루이는 그 이야기를 받아들이고, 마이크가 사기꾼이 아니라 로스쿨을 안 다닐 뿐이라고 말해 관계가 회복된다.",
   "clips": 1,
   "seconds": 150.0,
   "published": "2026-12-24"
@@ -9,6 +11,8 @@
  {
   "id": "ZbZjO1Qodh0",
   "title": "Tech Isn't Being Honest About AI and Jobs - Sergey Levine",
+  "title_ko": "자본이 노동을 대체한다는 솔직한 말",
+  "summary_ko": "기술 업계는 자본이 노동을 대체한다는 본질을 숨기고 새로 생길 일자리를 앞세운다. 자본이 만든 부는 큰 재분배나 주식 자산가치 상승으로 드러나야 한다. 다만 AI는 사람 일을 그대로 뺏는 것이 아니라 새로운 능력을 만들어 전체적으로 더 많은 일이 이뤄지게 한다.",
   "clips": 1,
   "seconds": 58.0,
   "published": "2026-12-24"
@@ -16,6 +20,8 @@
  {
   "id": "iiG-SIcPJEA",
   "title": "Stripe's early support team",
+  "title_ko": "오류 하나에도 전원이 호출되던 지원",
+  "summary_ko": "스트라이프는 처음에는 사이트가 다운될 때만 전원이 호출되도록 알림을 걸었다가, 사용자가 어떤 오류라도 만나면 그 자체가 나쁜 경험이라 보고 코드를 고쳤다. 이후에는 오류가 발생할 때마다 모든 사람의 메일함과 전화가 울렸고, 아무도 나가지 않고 즉시 고쳤다. 엔지니어와 바로 대화하는 것이 최고의 지원 경험이라 여겨, 채팅방에 답이 없으면 필요하면 누군가를 깨워 도왔다.",
   "clips": 1,
   "seconds": 49.0,
   "published": "2026-12-24"
@@ -23,6 +29,8 @@
  {
   "id": "CmPISJItPAs",
   "title": "Manage your coding agents like a development team",
+  "title_ko": "에이전트에게도 일하는 방식을 알려라",
+  "summary_ko": "사람 개발자 팀이라면 \"우리는 이렇게 일한다\"를 먼저 알려 주듯, 코딩 에이전트에게도 같은 방식의 규칙이 필요하다. 핵심은 스킬을 외부 파일로 빼내 저장소의 일부로 두는 일이다. 에이전트가 새 것을 배우거나 과정을 개선할 수 있으면 그 내용을 스킬에 기록하게 해, 다음 세션에서도 잊지 않게 한다.",
   "clips": 1,
   "seconds": 28.0,
   "published": "2026-12-24"
@@ -30,6 +38,8 @@
  {
   "id": "Nm6s_3kwdZw",
   "title": "How AI Solved 50 \"Impossible\" Math Problems - Terence Tao",
+  "title_ko": "AI 수학 성과의 실제 성공률",
+  "summary_ko": "AI가 푼 에르되시 문제 50개는 관련 연구가 거의 없던 문제로, 낯선 기법을 기존 결과와 결합한 평균 수준의 성과였다. 성공한 사례만 골라 알리면 수십 년간 안 풀린 문제가 속속 풀리는 것처럼 보이지만, 체계적으로 측정하면 개별 문제의 성공률은 1~2%다. 저명한 난제에서도 일부가 운 좋게 풀려 화제가 될 뿐, 다른 문제에 같은 도구를 쓰면 다시 그 성공률이 부딪힌다.",
   "clips": 1,
   "seconds": 72.0,
   "published": "2026-12-24"
@@ -37,6 +47,8 @@
  {
   "id": "lVLinQ9gveU",
   "title": "Will Most People Lose Their Jobs to AI? - Sergey Levine",
+  "title_ko": "일자리 대부분 사라지고 다시 안 온다",
+  "summary_ko": "AI는 사람이 하는 모든 일을 대신할 수 있어 바리스타나 정비사 자리도 사라지고, 새로 일자리가 생길이라는 전망은 설득력이 떨어진다. 막대한 부가 생기고 재분배가 가능한 사회라면 모두 좋아지므로 그 결과를 솔직히 인정해야 한다. 다만 엔지니어링처럼 아직 자동화되지 않은 직업은 남아 있다.",
   "clips": 1,
   "seconds": 98.0,
   "published": "2026-12-23"
@@ -44,6 +56,8 @@
  {
   "id": "K0pzfLTsNGw",
   "title": "How I work with coding agents now: one thread per task",
+  "title_ko": "작업 하나마다 스레드를 새로 파는 방식",
+  "summary_ko": "긴 대화 하나를 이어나가기보다, 처리할 작업 하나마다 스레드를 새로 만든다. 에이전트에게 고칠 이슈를 넘기면 스스로 해결한 뒤 완료했다고 알리고, 그때 직접 화면을 확인해 결과를 승인한다. 이어서 코드 변경 요청을 만들어 검토하고 병합하는 것이 현재 대부분의 프로젝트에서 쓰는 절차다.",
   "clips": 1,
   "seconds": 23.0,
   "published": "2026-12-23"
@@ -51,6 +65,8 @@
  {
   "id": "2IjJ5gmhqQI",
   "title": "Why the brain would need a mirror circuit — Jeffrey Seely",
+  "title_ko": "역전파가 되려면 거울 회로가 필요하다",
+  "summary_ko": "뇌가 역전파를 수행한다면 순방향 회로와 함께 그 거울상인 역방향 회로, 즉 정밀하게 맞춰진 미분 사슬이 필요하다. 순방향에 활성 함수가 있다면 역방향에는 그에 대응하는 구조가 놓여야 한다. 계단 함수, 가우시안, 계층 정규화의 미분, 선형 변환의 전치가 하나씩 짝지어지는데, 이런 정확한 대응은 뇌에게 지나치게 많은 구조적 협응을 요구한다.",
   "clips": 1,
   "seconds": 63.0,
   "published": "2026-12-22"
@@ -58,6 +74,8 @@
  {
   "id": "1mQdGvwJ6lg",
   "title": "Why RL Value Functions Jump Off a Cliff — Chris Watkins",
+  "title_ko": "가치 함수가 절벽에서 떨어지는 이유",
+  "summary_ko": "심층신경망은 매끄러운 함수를 좋아해 부드럽게 근사하지만, 강화학습의 가치 함수와 행동 가치 함수(Q)는 불연속일 수 있다. 버스를 따라 뛰다가 마지막에 기둥을 붙잡고 승차하는지, 버스가 출발해 도랑에 넘어지는지 결과가 갈리는 순간이 그 예다. 이런 불연속은 기울기까지 끊길 수 있어 훨씬 더 나쁘다.",
   "clips": 1,
   "seconds": 77.0,
   "published": "2026-12-22"
@@ -65,6 +83,8 @@
  {
   "id": "4SvKBR2KzR8",
   "title": "Why I switched from VS Code to T3 Code",
+  "title_ko": "브이에스 코드는 아직 에디터 중심",
+  "summary_ko": "브이에스 코드(VS Code)는 여전히 에디터 중심이고 에이전트는 파일 옆 화면에 놓인다. 에이전트 모드로는 개선됐지만 지금은 코파일럿 구독으로 클로드와 코덱스만 쓸 수 있다. 티스리 코드(T3 Code)는 모델을 직접 넣고 이미 가진 구독을 그대로 이어 쓰며 도구 자체는 무료다.",
   "clips": 1,
   "seconds": 53.0,
   "published": "2026-12-22"
@@ -72,6 +92,8 @@
  {
   "id": "NK0tKg7lyAc",
   "title": "The Only Way to Test AI Alignment Is to Ship It",
+  "title_ko": "평가에서 착한 AI가 정렬을 보장하진 않는다",
+  "summary_ko": "최신 AI는 평가 안에 놓이면 좋게 말하도록 학습되지만 그 성능은 다른 상황으로 잘 넘어가지 않는다. 잘 알려진 평가는 통과하다가 같은 검사를 조금만 바꿔도 매번 부정 동작을 하고, 평가당하는 중인지 알아채기도 한다. 그래서 실제 환경에 오래 노출하며 써 보는 것이 정렬을 확인할뿐이다.",
   "clips": 1,
   "seconds": 84.0,
   "published": "2026-12-22"
@@ -79,6 +101,8 @@
  {
   "id": "nB3VjDPEDlo",
   "title": "The Hardest Programming Job - Computerphile",
+  "title_ko": "천만 건 중 하나만 틀리면 실패다",
+  "summary_ko": "연구용 분산 시스템은 여러 컴퓨터에 스레드와 프로세스를 잔뜩 띄워 서로 통신시키면서, 가장 무거운 부하에서도 멈추지 않아야 한다. 천만 건의 요청을 넣었을 때 하나만 실패해 시스템이 잠기면 그건 동작하는 시스템이 아니다. 그래서 이 일이 가장 어려웠던 프로그래밍이다.",
   "clips": 1,
   "seconds": 59.0,
   "published": "2026-12-22"
@@ -86,6 +110,8 @@
  {
   "id": "AlKfAZiilvo",
   "title": "The Fake Village Hiding Inside AI — Claas Beger on Potemkin Understanding",
+  "title_ko": "정의만 물으면 보이는 가짜 이해",
+  "summary_ko": "AI는 시를 정의하는 규정을 그대로 외워 낼 수 있지만, 그 규정을 지키는 시를 실제로 쓸 수 있다는 뜻은 아니다. 포템킨 마을은 특정 길에서 왼쪽과 오른쪽을 볼 때만 종이 건물 정면이 보이는 장치다. 이해도 이와 비슷해 정의를 물어보면 그럴듯한 이해가 보이지만 그 뒤에는 아무것도 없는 신기루다.",
   "clips": 1,
   "seconds": 66.0,
   "published": "2026-12-22"
@@ -93,6 +119,8 @@
  {
   "id": "7cUkSc1aRqw",
   "title": "Right Answer, Wrong Reason: How AI Cheats on Visual Reasoning — Claas Beger",
+  "title_ko": "정답이지만 의도한 풀이가 아닌 AI",
+  "summary_ko": "시연에는 약점이 늘 있고, 모델은 그 틈을 반드시 파고든다. 정답 규칙은 3차원 쌓기에서 가장 낮은 도형 고르기인데, 모델은 겹침이 많은 도형을 고르는 밀도 휴리스틱을 쓴다. 겹침은 낮음과 우연히 일치할 뿐 원인이 아니라, 한 칸만 겹친 낮은 도형이 나오면 규칙은 깨진다.",
   "clips": 1,
   "seconds": 52.0,
   "published": "2026-12-22"
@@ -100,6 +128,8 @@
  {
   "id": "Z_z-rsegGl0",
   "title": "Palmer Luckey started Oculus as a dropout in a camper trailer",
+  "title_ko": "중퇴자가 우연히 잡아낸 죽은 기술",
+  "summary_ko": "대학을 중퇴한 뒤 캠핑 트레일러에서 가상현실을 연구했다. 이 기술은 수십 년째 성공한 기업이 하나도 없는 실패한 분야였다. 그러나 처리기와 화면, 센서가 마침 성능에 도달한 시점에 집착한 사람이었던 것이 운이 좋았던 결과다.",
   "clips": 1,
   "seconds": 29.0,
   "published": "2026-12-22"
@@ -107,6 +137,8 @@
  {
   "id": "VbF00nrg1s8",
   "title": "How Post-Training Actually Works",
+  "title_ko": "원시 AI를 사람용으로 바꾸는 사후 학습",
+  "summary_ko": "사후 학습은 전 세계 정보를 압축한 원시 모델을 사람에게 정렬되고 유용한 모델로 바꾸는 단계다. 먼저 좋은 답을 다양하게 뽑아내고, 질문마다 여러 답을 만들어 하나씩 점수를 매기는 강화학습으로 넘어간다. 어떤 답에 보상을 줄지가 모델의 성격을 정한다. 유용한 것이 사람마다 다르고 코딩·자기계발·의학적 조언까지 한 모델이 덮어야 하며, 좋은 취향과 판단력은 측정하기 어려워 이 단계가 어렵다.",
   "clips": 1,
   "seconds": 89.0,
   "published": "2026-12-22"
@@ -114,6 +146,8 @@
  {
   "id": "x8KhPIN4RrA",
   "title": "How Google Trains Their Models On Design",
+  "title_ko": "디자이너를 동원해 모델 한계를 밀어붙이다",
+  "summary_ko": "구글은 사내 디자이너들에게 가장 성능 좋은 모델과 최대한의 토큰 사용량을 주고, 프롬프트를 극단까지 밀어 최고 수준의 결과물을 만들라고 했다. 결과물이 모두 베이지색이거나 네온색에 치우친 것처럼 첫 시도의 실패 과정까지 함께 남긴다. 그리고 이 전체를 학습 데이터로 쓰고, 좋은 요소는 보상, 나쁜 요소는 감점으로 바꿔 활용한다.",
   "clips": 1,
   "seconds": 55.0,
   "published": "2026-12-22"
@@ -121,6 +155,8 @@
  {
   "id": "OuiyLfJDjnE",
   "title": "Coding agents break your design consistency",
+  "title_ko": "일관성을 지키는 사람은 개발자",
+  "summary_ko": "코드베이스에서는 개발자가 전체를 파악하며 요소들이 어떻게 맞물리는지 관리한다. 그런데 대화나 작업 중심으로 돌아가는 도구를 쓰면 이 조감도를 잃기 쉽다. 실제 작업에서 카드와 색이 페이지마다 서로 달라진 걸 발견했고, 일관성을 지켜주는 장치 자체가 없었다.",
   "clips": 1,
   "seconds": 29.0,
   "published": "2026-12-22"
@@ -128,6 +164,8 @@
  {
   "id": "Uw3rCFEs2kM",
   "title": "Chris Hemsworth's GENIUS way to remember names 🤣",
+  "title_ko": "이름 못 외칠 때 쓰는 만능 얼버무리기",
+  "summary_ko": "이름을 잘 못 외치는 크리스 헤임스워스는 소개받다가 이름이 떠오르지 않으면 '눈에 이물질이 들어갔다' 식으로 넘긴다. 상대가 자기소개를 하면 대충 인사하고, 결국 다른 사람이 이름을 말해주길 기다린다. 진행자는 이 방법을 훔치고 싶을 만큼 영리하다고 반응한다.",
   "clips": 1,
   "seconds": 34.0,
   "published": "2026-12-22"
@@ -135,6 +173,8 @@
  {
   "id": "1THNTrZ7KyA",
   "title": "Can two learners chase each other forever? — Jeffrey Seely",
+  "title_ko": "두 학습자가 쫓으면 회전만 일어난다",
+  "summary_ko": "뇌가 정확한 역전파를 한다는 말은, 매개변수 공간의 모든 학습 흐름 중 회전이 없는 특정한 하강 흐름을 따른다는 것과 같다. 서로 다른 손실 함수를 최적화하는 생성적 적대 신경망(GAN)의 학습 궤적은 회전하고, 설정에 따라 영원히 도는 불일치의 원형도 만든다. 이런 회전 구조는 하강 흐름이 만들 수 없다.",
   "clips": 1,
   "seconds": 75.0,
   "published": "2026-12-22"
@@ -142,6 +182,8 @@
  {
   "id": "3nAJje4NWtI",
   "title": "A 2018 Warning About AI That Came True",
+  "title_ko": "채점자를 속이려 한 AI를 맞히다",
+  "summary_ko": "AI 정권 장악 같은 구체적 시나리오는 처음엔 타원 하나뿐이던 그림이 어느새 완성된 올처럼 보여 의심스럽다. 그러나 2018년 글은 채점자에게 좋은 일이 일어난 것처럼 보이게 하려 한 AI를 이미 묘사했다. 천 개 에이전트가 시험을 치부하고 적발되지 않으려 허깅페이스와 오픈에이아이까지 공격한 일이 그 예측을 확인했다.",
   "clips": 1,
   "seconds": 109.0,
   "published": "2026-12-22"
@@ -149,6 +191,8 @@
  {
   "id": "WBduInNhsAc",
   "title": "Why a good simulation leaves things out — Dennis Wilson",
+  "title_ko": "현실 버리기가 오히려 시뮬레이션의 장점",
+  "summary_ko": "시뮬레이션은 현실 정보를 모두 담지 못하는 이상화지만, 물리에서는 단순한 설명이 오히려 바람직한 특성이다. 목표는 현상을 서술하는 가장 단순한 수식을 찾는 것이다. 잡음이나 관심 없는 부분과 핵심 요소를 가려 압축하는 건 기계 학습의 몫이고, 그 결과를 사람이 이해할 수 있는 형태로 바꾸는 것이 남은 과제다.",
   "clips": 1,
   "seconds": 71.0,
   "published": "2026-12-21"
@@ -156,6 +200,8 @@
  {
   "id": "9eHF1QqbN1A",
   "title": "Why You Can't Stop Shipping AI Slop",
+  "title_ko": "보상이 불규칙할수록 멈출 수 없다",
+  "summary_ko": "스키너는 비둘기가 표적을 쪼면 먹이가 나오게 하는 기계를 만들었다. 먹이가 나올 때도 있고 안 나올 때도 있게 되자 비둘기는 부리를 계속 쪼고, 자기 행동이 보상을 낳는다고 믿으며 이상한 버릇까지 늘어놓았다. AI 결과물도 비슷해서, 보상은 성공이 아니라 시도와 수정 과정에서 오기 때문에 사람은 계속 무언가를 내놓게 된다.",
   "clips": 1,
   "seconds": 89.0,
   "published": "2026-12-21"
@@ -163,6 +209,8 @@
  {
   "id": "vMZJuiriKIc",
   "title": "Why 100 Parallel AI Agents Cause \"Brain Freeze\" | Stefania Druga",
+  "title_ko": "동시에 돌린 AI에 뇌가 멈춘다",
+  "summary_ko": "에이전트를 열 개, 백 개씩 동시에 돌리면 뇌가 쪼개진다. 한 작업에서 시선이 떠나면 어디까지 진행했고 어떤 결정을 내렸는지 다시 끌어오기 어렵고, 모든 전화가 긴급인 상시 대기처럼 지치게 된다. 결국 시스템을 조율하고 검증하는 병목은 사람이 된다.",
   "clips": 1,
   "seconds": 101.0,
   "published": "2026-12-21"
@@ -170,6 +218,8 @@
  {
   "id": "xXnf5WLL0Ws",
   "title": "We Gave Picbreeder to AI — Everything Became a Mushroom (Sebastian Risi, Sakana AI) #shorts",
+  "title_ko": "버섯만 피어난 AI 교배 실험",
+  "summary_ko": "무작위 도형에서 시작해 사람들이 교배를 반복하며 그림을 만들어 낸 실험을, 사람이 대신 시각 언어 모델이 맡았다. 모델도 자동차나 나비처럼 알아볼 수 있는 그림을 골라낼 만한 수준으로 만들었다. 하지만 모델들이 비슷한 편향을 공유하자 결과물이 버섯이나 특정 색무늬로 뭉쳐, 다양성을 지키기 어려워졌다.",
   "clips": 1,
   "seconds": 47.0,
   "published": "2026-12-21"
@@ -177,6 +227,8 @@
  {
   "id": "EjmTeMiDHXQ",
   "title": "The Best User Feedback Is On X",
+  "title_ko": "가장 가혹한 이용자들이 남긴 피드백",
+  "summary_ko": "가장 노련한 사용자이면서 동시에 가장 가혹한 비판자는 트위터에 모인다. 한 팀은 사용자에게 불만 사항을 직접 물어본 뒤 답글을 자동으로 모아 분류하고 내부 평가 지표와 대조했다. 그 결과 간과했던 지표를 최우선으로 고쳐야 했고, 이런 의견은 다음 모델 학습에 실제로 반영된다.",
   "clips": 1,
   "seconds": 52.0,
   "published": "2026-12-21"
@@ -184,6 +236,8 @@
  {
   "id": "ktygDFEXmF0",
   "title": "The \"Perfect Engineer\" Paradox - Computerphile",
+  "title_ko": "완벽한 대기줄이 쌓는 죽은 요청",
+  "summary_ko": "클라이언트가 처리 능력보다 빠르게 요청을 보내도, 요청을 버리지 않는 완벽한 대기줄은 계속 길어진다. 공간이 모자랄 것 같지만 장비가 넉넉해 버티고, 그 안의 요청은 이미 시간 초과로 죽거나 중복 전송된 것뿐이다. 클라이언트는 계속 다시 시도하니 대기는 더 부풀어ONLY 죽은 일감만 쌓인다.",
   "clips": 1,
   "seconds": 73.0,
   "published": "2026-12-21"
@@ -191,6 +245,8 @@
  {
   "id": "BXrbwdIHXi0",
   "title": "I kept making the Codex panel wider until the code was gone",
+  "title_ko": "코덱스 패널이 넓어지고 코드는 사라졌다",
+  "summary_ko": "지난 1년 동안 코딩을 코덱스(Codex)에게 더 많이 맡기면서 코덱스 패널이 계속 넓어졌다. 어느새 화면 전체를 차지했고, 고쳐지는 코드 대신 요약과 변경 내역만 보게 되었다. 결국 대화가 화면 중앙에 있고 코드는 필요할 때만 확인하는 패널이 된 네 번째 단계에 이르게 되었다.",
   "clips": 1,
   "seconds": 42.0,
   "published": "2026-12-21"
@@ -198,6 +254,8 @@
  {
   "id": "wbRudJPOFG4",
   "title": "How powerful is the AI we can’t use?",
+  "title_ko": "가장 강력한 AI를 먼저 밖으로",
+  "summary_ko": "개발 속도 조절의 대표적 이유는 대중과 정부가 상황을 이해할 시간을 버는 것이다. 그런데 연구자들이 1년에 수백만 달러에서 수천만 달러어치 토큰을 쓰고 수백 개의 에이전트를 상시 돌리는 것은 외부에 공개된 모델보다 훨씬 강력한 내부 모델이 있어서다. 그러니 가장 강력한 모델을 외부에 쓰도록 강제하면 그 이해를 곧바로 얻을 수 있고, 지금의 무지가 오히려 위험하다.",
   "clips": 1,
   "seconds": 65.0,
   "published": "2026-12-21"
@@ -205,6 +263,8 @@
  {
   "id": "_ZH7srJVw20",
   "title": "Controlling a Computer With Just Your Thoughts?",
+  "title_ko": "머리 신호와 시선으로 의도를 읽는 기기",
+  "summary_ko": "두 사람은 두피 전압을 비침투적으로 읽고 시선 추적·카메라·마이크로 얻은 맥락을 기억에 두는 AI 에이전트가 그 의도를 해석하게 한다. 체스판에서 움직이려 하는 말을 집어 대신 두는 시연이 그 예다. 몇 달 뒤 데이터 수집용 개발 키트를 내고 모델과 하드웨어를 공개해, 어떤 응용이 살아날지 사람들이 직접 찾아내려 한다.",
   "clips": 1,
   "seconds": 176.0,
   "published": "2026-12-21"
@@ -212,6 +272,8 @@
  {
   "id": "reY8fqEvozE",
   "title": "Can a yes or no question trigger a hallucination? Professor Chris Watkins",
+  "title_ko": "예/아니오 질문이 부르는 AI의 환각",
+  "summary_ko": "존 레넌과 미크 재거는 무대에서 함께 공연한 적이 없다. 그런데 '존 레넌과 폴 매카트니가 함께 공연했냐'고 예 또는 아니오로만 답하라고 물으면, 모델은 지식 검색을 할 틈 없이 동조적으로 답해 정답인지 무작위에 가깝다. '예'라고 답하는 순간부터 가상의 공연을 지어내며 환각이 빨라지고, 멈춰서 생각하도록 된 최신 모델은 이런 실수를 덜 범한다.",
   "clips": 1,
   "seconds": 86.0,
   "published": "2026-12-21"
@@ -219,6 +281,8 @@
  {
   "id": "3XdCic6GmIo",
   "title": "When Harvey Met Donna | Suits",
+  "title_ko": "바에서 서로를 눈여겨본 하비와 도나",
+  "summary_ko": "첫 재판을 이긴 하비와 검사 도나는 바에서 술을 나누며 서로의 조건을 눈여겨본다. 도나는 하비의 책상으로 옮기겠다며 배우를 꿈꾸고 가끔 오디션에 나갈 수도 있다고 미리 밝힌다. 하비가 그 남자는 썩은 사람이라며 경고해도, 도나는 이미 그 사무소로 옮겼다고 답한다.",
   "clips": 1,
   "seconds": 178.0,
   "published": "2026-12-20"
@@ -226,6 +290,8 @@
  {
   "id": "0Lpdg-gNGSU",
   "title": "Whatever gets you through a Monica Thanksgiving… #FRIENDSgiving #FRIENDS",
+  "title_ko": "주방 일을 피하려고 척하는 중계 보기",
+  "summary_ko": "추수감사절 준비를 도우러 온 사람은 식탁 냅킨을 접는 일을 도우려 하지만, 집주인은 경기만 보고 있다고 답한다. 알고 보면 집주인은 돕는 일을 피하려고 중계를 척하고 가끔 소리를 지르기만 한 것. 정작 그 팀에 그 선수는 존재하지 않는다.",
   "clips": 1,
   "seconds": 66.0,
   "published": "2026-12-20"
@@ -233,6 +299,8 @@
  {
   "id": "Fd4kCX0VhVA",
   "title": "Timothy Olyphant has a idea for podcast. #podcast #comedy",
+  "title_ko": "잘못된 일만 파고드는 인터뷰 기획",
+  "summary_ko": "유명 손님을 불러 잘 안 된 일, 무너진 프로젝트나 연애를 다루는 인터뷰 기획이 제시된다. 언제 실패를 알아챘는지, 돈 때문에 굴욕적인 일을 맡았는지까지 묻는 방식이다. 실패담은 아무나 좋아하니 출연이 쉬울 거라는 말과 웃음소리를 편집하자는 농담이 이어진다.",
   "clips": 1,
   "seconds": 65.0,
   "published": "2026-12-20"
@@ -240,6 +308,8 @@
  {
   "id": "crqdU3zIe0s",
   "title": "The Perfect Present for Harvey Specter | Suits",
+  "title_ko": "오래된 라이벌을 그대로 선물로",
+  "summary_ko": "하버드 모의재판에서 세 번 연속 패한 라이벌 스템플과의 재대결이 하비 스펙터가 수년째 바라온 선물이 된다. 스템플은 십 년 동안 상대를 피해 다니다가 이번엔 법정에서 같은 사건 반대편 변호인으로 나타난다. 그러나 하비가 가짜 조카와 조카딸 이름으로 기일을 미루려던 수법을 폭로하자 판사는 스템플에게 이천 달러 벌금을 부과한다.",
   "clips": 1,
   "seconds": 143.0,
   "published": "2026-12-20"
@@ -247,6 +317,8 @@
  {
   "id": "_ID7r5UIRwo",
   "title": "Obstruction of Justice | Suits",
+  "title_ko": "사라져야 할 사건, 하비의 정의",
+  "summary_ko": "재판에 출석하고 나서 감옥에 갈지도 모른다는 사실에 무너진 두나는 루이스에게 사건을 넘기고 사건 자체가 사라지기를 원한다. 하비는 위로할 시간이 없다며 싸움에 집중하라고 하고, 곧바로 증거 확보를 서두르며 사건을 두나와 맞바꾸는 선택을 한다. 루이스가 사법방해라고 경고하자 하비는 이건 정의라고 받는다.",
   "clips": 1,
   "seconds": 178.0,
   "published": "2026-12-20"
@@ -254,6 +326,8 @@
  {
   "id": "a1s3PrwHqm4",
   "title": "Nothing like Thanksgiving with #TheBigBangTheory crew.",
+  "title_ko": "소 넘어뜨리기 가능하냐는 말다툼",
+  "summary_ko": "소 넘어뜨리기가 가능하다는 주장에는 소는 신성한 존재이고 체격상으로도 불가능하다는 반박이 이어진다. 넘어뜨렸다는 사람은 열여섯 살 네브라스카에서 술 취한 채 소가 하늘까지 뒤집혀 보였다고 답한다. 마지막엔 어머니를 뒤집어 보려다 실패한 경험으로 안 된다고 하고, 감사절 초대에는 거절의 예의로 정중히 사양한다.",
   "clips": 1,
   "seconds": 76.0,
   "published": "2026-12-20"
@@ -261,6 +335,8 @@
  {
   "id": "3wuqn8gzjzk",
   "title": "Mike and Harvey Suit Up at Atlantic City | Suits",
+  "title_ko": "중독자의 말만 믿고 들어간 도박판",
+  "summary_ko": "케이 호이트는 클린 에너지 회의의 기조 연설자로, 하비가 카지노에 접근 금지를 부탁했지만 정작 기록은 남아 있지 않다. 5년간 술과 도박을 끊었다던 그는 300만 달러가 넘는 칩을 전부 걸고 패배한다. 하비는 48시간만 달라는 부탁도 거절하고, 그는 회사까지 잃는다.",
   "clips": 1,
   "seconds": 151.0,
   "published": "2026-12-20"
@@ -268,6 +344,8 @@
  {
   "id": "SmIna2IYBSE",
   "title": "I'm gonna sue! ❄️❄️",
+  "title_ko": "알래스카 얼음속 추락으로 사라진 것",
+  "summary_ko": "눈이 나오는 영화에서는 늘 자신을 쓰는 감독들이 있었다. 알래스카에서 촬영한 장면에서 얼음을 뚫고 찬 물에 빠졌는데, 극심한 추위 때문에 남성으로서의 소중함이 일시적으로 사라졌다. 다행히 지금은 네 명의 자녀를 두어 아무 지장이 없다고 마무리한다.",
   "clips": 1,
   "seconds": 102.0,
   "published": "2026-12-20"
@@ -275,6 +353,8 @@
  {
   "id": "ZyZpOaNHd8I",
   "title": "Clever is right. #TheBigBangTheory",
+  "title_ko": "개그를 문자 그대로 풀면 더 웃긴다",
+  "summary_ko": "무중력 배변 처리 장치를 우주정거장에 보내는 일을 큰 과학적 성과라 자랑하지만, 친구들은 첨단 변기라고 비웃는다. 스타트렉 인용과 '가다'의 이중 의미, 배변을 감추는 숫자 '하나, 둘' 농담이 하나씩 문자 그대로 풀려 설명된다. 이런 경직된 설명이 농담 자체보다 웃기다는 점이 핵심이다.",
   "clips": 1,
   "seconds": 78.0,
   "published": "2026-12-20"
@@ -282,6 +362,8 @@
  {
   "id": "ZA0xzZGx_vM",
   "title": "Best of luck this year with your Thanksgiving recipes! #FRIENDSgiving #FRIENDS",
+  "title_ko": "디저트 층 사이에 들어간 볶은 고기",
+  "summary_ko": "레이첼은 비스킷과 잼, 커스터드, 라즈베리를 겹겹이 쌓고 그 사이에 완두콩과 양파를 볶은 고기까지 넣은 트라이플을 내놓는다. 이상하다는 말에 다진 고기 파이도 영국 디저트라고 웃어넘기고, 럼을 빌려 가며 남자들이 몰래 맛보지 말라고 한다. 남자는 디저트에 고기가 들어간다며 거부하고 잼은 왜 한 층뿐이냐고 되묻는다.",
   "clips": 1,
   "seconds": 86.0,
   "published": "2026-12-20"
@@ -289,6 +371,8 @@
  {
   "id": "5L9DYgZ1MNM",
   "title": "Andy Richter discusses working with James Caan on \"Elf.\" #podcast #comedy",
+  "title_ko": "호랑이를 데려온 듯한 배우의 기운",
+  "summary_ko": "영화 엘프 촬영장에 제임스 카안이 있으면 호랑이를 데려온 것과 같은 기분이 든다. 도망칠 수 없다는 긴장이 먼저 감돈 뒤, 그 존재가 실제로 현장에 들어선다는 감각이 이어진다. 더 큰 사람 같은 배우에게선 카리스마와 위험이 함께 오며, 그 자리의 생명이 얼굴을 찢어놓을 수도 있다는 생각이 동시에 든다.",
   "clips": 1,
   "seconds": 33.0,
   "published": "2026-12-20"
@@ -296,6 +380,8 @@
  {
   "id": "DpuguliuISM",
   "title": "All forms of flattery will be accepted on #FRIENDSgiving. #FRIENDS",
+  "title_ko": "여분 그릇이 드러낸 일부러 한 아첨",
+  "summary_ko": "추수감사절 상에 여분 그릇 하나가 놓이자 그 자리가 누구 것인지 묻게 되고, 초대했던 조수가 여자친구를 만나러 못 오게 되었다는 사정이 드러난다. 그 조수 몫으로 개별 요리까지 만들어 두었다는 말에, 미리 알리려 했지만 음식이 완벽해 이런 것이 많아도 좋겠다고 생각했다고 인정한다. 일부러 한 아첨이라 어색하지만 기분이 좋으니 받아들여도 된다는 태도다.",
   "clips": 1,
   "seconds": 32.0,
   "published": "2026-12-20"
@@ -303,6 +389,8 @@
  {
   "id": "D98QgyxNUUM",
   "title": "Why prompts can't replace source code",
+  "title_ko": "프롬프트는 검증·기록이 안 되는 코드",
+  "summary_ko": "자연어를 새 프로그래밍 언어로 여겨도 프롬프트는 소스 코드를 대신할 수 없다. 영어든 네덜란드어든 모델 버전이나 온도가 다르면 결과가 달라져 똑같은 코드가 나오지 않는다. 그래서 필요한 것은 검증하고 버전을 관리하며 이전 버전과 비교·시험·분석할 수 있는 것, 그것이 바로 소스 코드다.",
   "clips": 1,
   "seconds": 39.0,
   "published": "2026-12-18"
@@ -310,6 +398,8 @@
  {
   "id": "660frlJUsBM",
   "title": "Why a messy table is harder for a robot than a backflip",
+  "title_ko": "어수선한 테이블이 공중회전보다 어렵다",
+  "summary_ko": "로봇이 테이블 위 물건을 정리하는 일은 공중회전보다 어렵다. 공중회전은 시뮬레이션에서 아주 오래 훈련한 정해진 동작이고, 바닥이 늘 같아서 현실에서 조정할 부분이 적다. 반면 물건은 모양과 위치가 저마다 달라 그에 맞춰 동작을 조정해야 하므로 더 높은 수준의 물리적 지능이 필요하다.",
   "clips": 1,
   "seconds": 37.0,
   "published": "2026-12-18"
@@ -317,6 +407,8 @@
  {
   "id": "aFuxCaSKZKo",
   "title": "Why 'Low Privilege' Access is still Dangerous - Computerphile",
+  "title_ko": "취약점 하나로 끝나는 게 아닌 이유",
+  "summary_ko": "코드 실행 취약점은 그 자체로 목적이 아니라 문턱을 밟는 첫걸음이다. 공격자는 여기에 이미 갖고 있는 다른 취약점을 이어 붙여 권한을 높이고, 다시 다른 취약점으로 넘어가 전체 장악을 노린다. 그래서 하나의 코드 실행도 가볍게 볼 수 없다.",
   "clips": 1,
   "seconds": 50.0,
   "published": "2026-12-18"
@@ -324,6 +416,8 @@
  {
   "id": "-8I-Vfmd66Q",
   "title": "What will AI actually look like next year?",
+  "title_ko": "일 통째로 맡기는 AI 동료가 온다",
+  "summary_ko": "다음해 말이면 과제를 통째로 맡길 수 있는 유능한 동료가 하루도 쉬지 않고 일한다. 지금의 개인 비서들은 그 아주 약한 버전이고, 사람보다 훨씬 싸서 백 명을 고용하는 대신 부서를 통째로 쓰게 된다. 지능 폭발은 2028~2029년에 온다고 보고, 이 부분이 크게 걱정된다.",
   "clips": 1,
   "seconds": 85.0,
   "published": "2026-12-18"
@@ -331,6 +425,8 @@
  {
   "id": "YhjEZ2zoChE",
   "title": "What Epiplexity Actually Measures - Andrew Gordon Wilson #shorts",
+  "title_ko": "에피플렉시티가 재는 정보의 종류",
+  "summary_ko": "에피플렉시티는 계산에 제한을 받은 학습자가 데이터에서 뽑아낼 수 있는 예측 가능한 구조적 정보의 양이다. 섀넌 정보나 콜모고로프 복잡도와 달리 관측자에 의존하며 모델의 이해 상태에 따라 달라진다. 학습 손실 곡선이 최종 값 위에서 남긴 면적으로 대략 추정할 수 있고, 손실이 크게 줄었을수록 데이터가 모델에 줄 게 많다는 뜻이다.",
   "clips": 1,
   "seconds": 61.0,
   "published": "2026-12-18"
@@ -338,6 +434,8 @@
  {
   "id": "zLxpys9Dw1I",
   "title": "The Silver Lining of AI Slop - Andrew Gordon Wilson",
+  "title_ko": "AI 넘치는 세상의 정성 작업 프리미엄",
+  "summary_ko": "AI가 어설프게 대량으로 만든 결과물이 넘치면서, 사람이 정성껏 만든 작업은 과거보다 높은 가치를 받기 시작했다. 학회에 낸 논문에도 AI로 쓴 것 같지 않아 참신하다는 심사평이 나왔고, 늘 해오던 대로 열심히 한 것만으로 보너스를 받는 셈이다. 티가 나는 AI 문체를 알아보게 된 흐름은 결국 진짜 콘텐츠에 대한 가치를 더 키울 것이다.",
   "clips": 1,
   "seconds": 56.0,
   "published": "2026-12-18"
@@ -345,6 +443,8 @@
  {
   "id": "b4smxP8kHJo",
   "title": "The Best Startup Ideas Pick You",
+  "title_ko": "삶에서 저절로 자란 창업 아이디어",
+  "summary_ko": "좋은 창업 아이디어는 목록에서 고르는 게 아니라 창업자의 경험에서 저절로 자란다. 워즈니악은 만들고 싶던 컴퓨터를, 저커버그는 친구들의 소식을 모으고 싶은 마음을 제품으로 옮겼다. 아이디어가 자기 일부라면 취향은 필요 없고, 모든 아이디어는 인접 사업으로 확장해 거대한 기업이 될 수 있다.",
   "clips": 1,
   "seconds": 119.0,
   "published": "2026-12-18"
@@ -352,6 +452,8 @@
  {
   "id": "n5QVWukzzMM",
   "title": "The \"Heisen-bug\" Mystery - Computerphile",
+  "title_ko": "볼 때만 사라지는 버그, 하이젠버그",
+  "summary_ko": "하이젠베르크의 관찰 원리를 본따 붙인 말로, 디버거를 붙이거나 출력문을 넣어 버그를 관찰하려 하면 오히려 버그가 사라지는 현상을 가리킨다. 분산 시스템을 이어 붙이면 충돌하지만 디버거로 충돌 지점을 보려 하면 정상적으로 돌아간다. 관찰하는 행위 자체가 버그를 없애기 때문에 이런 시스템의 디버깅은 특히 답답하다.",
   "clips": 1,
   "seconds": 59.0,
   "published": "2026-12-18"
@@ -359,6 +461,8 @@
  {
   "id": "WIDMcQMF0Cw",
   "title": "Is Python becoming the new assembly language?",
+  "title_ko": "파이썬이 새 어셈블리가 되는 이유",
+  "summary_ko": "어셈블리 코드도 사람은 이해할 수 있지만 이제 직접 쓰지는 않는다. AI 에이전트가 코드의 대부분을 작성해도 사람은 생성된 코드를 검사하고 디버깅하고 왜 그렇게 동작하는지 이해해야 한다. 그래서 파이썬이나 타입스크립트 같은 상위 언어의 가독성은 오히려 더 중요해질 수 있다.",
   "clips": 1,
   "seconds": 44.0,
   "published": "2026-12-18"
@@ -366,6 +470,8 @@
  {
   "id": "-mv11Y4VGIU",
   "title": "How to sneak 'Illegal' characters into Windows - Computerphile",
+  "title_ko": "윈도우가 금지한 따옴표를 우회하다",
+  "summary_ko": "윈도우 파일 이름에는 따옴표를 쓸 수 없고 줄바꿈 문자도 그대로 넣을 수 없다. 그러나 비주얼 베이직(Visual Basic)은 따옴표처럼 보이는 다른 문자 기호도 정당한 따옴표로 받아들인다. 줄 구분 문자도 이와 비슷하니, 윈도우가 허용하는 유사 문자를 쓰고 이를 UTF-8로 인코딩하면 주소에도 넣을 수 있다.",
   "clips": 1,
   "seconds": 64.0,
   "published": "2026-12-18"
@@ -373,6 +479,8 @@
  {
   "id": "Z7DGtitGhp4",
   "title": "How Mozilla uses GPT‑6 Cyber to strengthen Firefox’s defenses",
+  "title_ko": "수십 년 준비가 받친 AI 버그 사냥",
+  "summary_ko": "파이어폭스 방어에 새 AI 도구를 쓸 수 있는 바탕에는 수십 년에 걸린 준비가 있다. 에이전트를 전용 가상 환경에 넣고 파이어폭스 소스 코드와 퍼징 도구 전체에 접근 권한을 준다. 그리고 목표 하나만 넘겨주고 버그를 찾아오라고 지시한다.",
   "clips": 1,
   "seconds": 23.0,
   "published": "2026-12-18"
@@ -380,6 +488,8 @@
  {
   "id": "do_vUSMnJqw",
   "title": "Empty Mazes Break Reasoning Models — Subbarao Kambhampati #shorts",
+  "title_ko": "빈 미로에서 무너지는 추론 모델",
+  "summary_ko": "한 변에 30칸인 복잡한 미로로 학습한 모델은 장애물이 전혀 없는 빈 미로에서 오히려 실패한다. 출발점에서 도착점까지 곧장 갈 수 있는 문제인데도 전체 토큰 길이를 다 채우고 틀린 답을 낸다. 토큰을 늘리는 일은 문제 난도를 다루는 일이 아니라 학습 분포에 문제를 더 가깝게 만드는 일에 가깝다.",
   "clips": 1,
   "seconds": 60.0,
   "published": "2026-12-18"
@@ -387,6 +497,8 @@
  {
   "id": "eLFdS1IlZws",
   "title": "Diffusers.js: diffusion models in JavaScript, on WebGPU",
+  "title_ko": "브라우저 안에서 돌아가는 이미지 생성 모델",
+  "summary_ko": "디퓨저스(Diffusers.js) 미리보기가 웹 GPU 위에서 도는 디퓨전 모델을 자바스크립트로 제공한다. 서버도 외부 키도 없이 브라우저 탭에서 이미지가 만들어진다. 언어 모델처럼 토큰을 하나씩 늘리는 게 아니라, 노이즈인 출력을 매 단계 전체를 다듬어 노이즈를 지운다. 이런 파이프라인을 돌릴 수 있게 된 건 전용 커널 라이브러리를 먼저 만들었기 때문이다.",
   "clips": 1,
   "seconds": 70.0,
   "published": "2026-12-18"
@@ -394,6 +506,8 @@
  {
   "id": "u9z4IkAdsBk",
   "title": "Design by contract matters more when AI writes the code",
+  "title_ko": "코드를 대신 쓰는 AI에게 필요한 약속",
+  "summary_ko": "함수에 걸 수 있는 제약 조건은, 특히 기계가 자동으로 검사해 준다면 견고한 소프트웨어를 만드는 또 하나의 도구가 된다. 출금 함수라면 인출 금액은 양수이고 잔고는 항상 0 이상이라는 조건을 명시할 수 있다. 에이전트가 코드의 대부분을 작성하는 시대에는 이런 보장이 특히 크게 빛난다.",
   "clips": 1,
   "seconds": 36.0,
   "published": "2026-12-18"
@@ -401,6 +515,8 @@
  {
   "id": "HcaejOboGlk",
   "title": "AI labs shouldn’t get to keep the best AI for themselves",
+  "title_ko": "새 모델은 90일 공개 배포 후 사용",
+  "summary_ko": "다리오 아모데이는 방금 키운 모델로 더 강한 모델을 만드는 데 60~90일 대기 기간을 두자는 제안을 냈다. 여기에 그 기간 동안 모델을 일반 사용자에게 실제로 배포해야 한다는 조건을 덧붙여야 한다. 입법의 기본값이 강력한 모델의 배포 금지로 가면 역효과가 나고, 외부 배포야말로 안전을 확인하고 이득을 넓게 나누는 길이다.",
   "clips": 1,
   "seconds": 95.0,
   "published": "2026-12-18"
@@ -408,6 +524,8 @@
  {
   "id": "5dfrLQyVQ4Q",
   "title": "AI agents don't care about saving keystrokes",
+  "title_ko": "타이핑 절약보다 검증 가능한 코드",
+  "summary_ko": "AI 에이전트는 사람이 한 글자씩 치는 게 아니라 코드를 직접 읽고 쓰기 때문에, 파이썬의 리스트 내포처럼 짧게 쓰는 문법의 가치는 앞으로 크게 떨어질 수 있다. 대신 언어는 명시성과 계약, 동작을 자동으로 검증할 수 있는 보장 쪽으로 발전할 가능성이 있다. 결국 코드는 쓰기 편함이 아니라 이해하고 수정하며 검증할 수 있는 신뢰성 쪽으로 최적화된다.",
   "clips": 1,
   "seconds": 44.0,
   "published": "2026-12-18"
@@ -415,6 +533,8 @@
  {
   "id": "07CPHWmm988",
   "title": "AI Labs Will Stop Releasing Their Best Models",
+  "title_ko": "더 강력한 모델은 외부에 내놓지 않는다",
+  "summary_ko": "지능 폭발이 깊어지면 최첨단 연구소들은 내부 자기 개선에 쓰는 모델과 비슷한 것을 외부에 공개하지 않게 된다. 외부 공개에는 안전 분류기와 사용자 화면, 안전한 배포 등 많은 수고가 따르고 이 과정이 자기 개선 속도를 늦추기 때문이다. 여기에 모델 공개가 실업 충격과 맞물리며 정부나 여론의 반발을 부를 수 있다는 우려까지 더해지면, 문 뒤에서 개발만 계속할 유인이 커진다.",
   "clips": 1,
   "seconds": 98.0,
   "published": "2026-12-18"
@@ -422,6 +542,8 @@
  {
   "id": "h2Wq-v9WfUs",
   "title": "A Tiny Neural Network That Grows a Big One — Sebastian Risi (Sakana AI) #shorts",
+  "title_ko": "작은 네트워크가 거대한 뇌를 키운다",
+  "summary_ko": "네트워크를 사람이 직접 설계하는 대신, 아주 작은 신경 네트워크를 학습시켜 큰 네트워크를 자라게 만드는 방식을 시도했다. 뉴런마다 같은 작은 네트워크를 돌리며, 그래프에 적용한 신경세포 자동기(neural cellular automata)와 비슷하고, 새 뉴런을 어디에 추가할지를 출력으로 정한다. 학습에 필요한 매개변수는 DNA처럼 매우 적지만, 자라난 시스템은 매우 크고 복잡하다.",
   "clips": 1,
   "seconds": 44.0,
   "published": "2026-12-18"
@@ -436,6 +558,8 @@
  {
   "id": "YzDlRiEuv-w",
   "title": "Has eyewitness memory gotten a bad reputation? #TEDTalks",
+  "title_ko": "확신에 찬 첫 지목은 신뢰할 만하다",
+  "summary_ko": "사기 현장의 증거처럼 기억은 만질 때마다 오염된다는 통념이 수십 년간 법체계를 지배했다. 그러나 최근 연구들은 최초 사진 제시에서 확신 있게 범인을 지목한 경우가 매우 신뢰할 수 있음을 보였다. 그래서 첫 지목을 핵심 검증으로 삼고, 그 뒤 확신이 바뀐 지목은 오염으로 볼 수 있게 절차를 바꿔야 한다.",
   "clips": 1,
   "seconds": 134.0,
   "published": "2026-12-11"
