@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>이어 듣기 · talkclips</title>
 <link rel="icon" href="icon-192.png">
-<!-- 여러 영상을 차례로 듣는 화면. listen.html#ids=<영상 id>,<영상 id>… 로 연다. id가 없으면 최근에 올린 영상을 넣는다.
+<!-- 여러 영상을 차례로 듣는 화면. listen.html#ids=<영상 id>,<영상 id>… 로 연다 (웹앱 목록의 "이어 듣기"가 이 주소를 만든다). id가 없으면 최근에 올린 영상을 넣는다.
      색은 viewer.html을 따른다. 넓은 화면에서는 왼쪽 재생기, 오른쪽 목록 -->
 <style>
 :root { color-scheme: light dark; --bg: #fbfaf7; --surface: #fff; --text: #1d1d1f; --muted: #6b6b70; --line: #e6e3dc; --accent: #2f6fdf; --active-bg: #d9e6ff; --bad: #c43c3c; --on: #fff; }
@@ -74,7 +74,7 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
   const mm = (n) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
   const remember = (k, v) => { try { localStorage.setItem("talkclips-listen-" + k, v); } catch {} };
   const recall = (k) => { try { return localStorage.getItem("talkclips-listen-" + k); } catch { return null; } };
-  let known = {}, ids = [], i = 0, on = false, t = 0, d = 0, wanted = false, dragging = false, failed = 0, watch = 0;
+  let known = {}, ids = [], i = 0, on = false, t = 0, d = 0, wanted = false, dragging = false, failed = 0, watch = 0, skip = 0;
   let loop = recall("loop") !== "0", show = false;
 
   // 주소의 id는 모양이 맞는 것만 쓴다 (겹치면 처음 것)
@@ -113,7 +113,7 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
     $("list").replaceChildren(...ids.map((id, k) => {
       const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("span");
       n.textContent = name(id);
-      s.textContent = known[id] ? mm(known[id].seconds) : "";
+      s.textContent = known[id] ? `클립 ${known[id].clips} · ${mm(known[id].seconds)}` : "";
       b.append(n, s);
       b.onclick = () => go(k);
       li.append(b);
@@ -138,6 +138,7 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
     }, 5000);
   };
   const go = (k) => {
+    clearTimeout(skip);
     i = k; t = d = 0; on = false; wanted = true;
     say("");
     const f = $("frame").firstChild;
@@ -172,10 +173,13 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
     let m;
     try { m = JSON.parse(e.data); } catch { return; }
     if (m.event === "onError") {
+      clearTimeout(watch);
+      clearTimeout(skip);
       failed++;
       if (failed >= ids.length) { wanted = false; return say("재생할 수 있는 영상이 없습니다", true); }
       say(`"${name(ids[i])}"은 재생할 수 없어 건너뜁니다`, true);
-      return void setTimeout(() => step(1), 1500);
+      skip = setTimeout(ended, 1500);  // 마지막 영상이면 반복 설정을 따른다
+      return;
     }
     const x = m.info;
     if (!x || typeof x !== "object") return;
@@ -215,14 +219,34 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
     if (!ids.length) ids = Object.values(known).filter((v) => !v.audio).sort((a, b) => b.published.localeCompare(a.published)).slice(0, 20).map((v) => v.id);
     i = 0; on = wanted = false; t = d = 0;
     clearTimeout(watch);
+    clearTimeout(skip);
     $("frame").replaceChildren();
     list();
     draw();
     time();
   };
   addEventListener("hashchange", open);
-  fetch("plans/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((all) => {
-    known = Object.fromEntries(all.map((v) => [v.id, v]));
+  // 가져온 계획(webapp_app.js의 IndexedDB)도 제목을 보이게 읽는다. 못 읽으면 없는 것으로
+  const imported = () => new Promise((ok) => {
+    try {
+      const req = indexedDB.open("talkclips-app");
+      req.onerror = () => ok([]);
+      req.onsuccess = () => {
+        const db = req.result;
+        const done = (v) => { db.close(); ok(v); };
+        if (!db.objectStoreNames.contains("plans")) return done([]);
+        const all = db.transaction("plans").objectStore("plans").getAll();
+        all.onerror = () => done([]);
+        all.onsuccess = () => done(all.result.map(({ id, title, plan, clips, seconds, addedAt }) => ({
+          id, title, clips, seconds, audio: plan.media === "audio", published: new Date(addedAt).toISOString(),
+          title_ko: plan.title_ko || (plan.short && plan.clips[0]?.title_ko) || "",
+        })));
+      };
+    } catch { ok([]); }
+  });
+  const published = () => fetch("plans/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  Promise.all([imported(), published()]).then(([mine, up]) => {
+    known = Object.fromEntries([...mine, ...up].map((v) => [v.id, v]));  // 둘 다 있으면 올린 것
     open();
   });
 }
