@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>이어 듣기 · talkclips</title>
+<link rel="icon" href="icon-192.png">
+<!-- 여러 영상을 차례로 듣는 화면. listen.html#ids=<영상 id>,<영상 id>… 로 연다. id가 없으면 최근에 올린 영상을 넣는다.
+     색은 viewer.html을 따른다. 넓은 화면에서는 왼쪽 재생기, 오른쪽 목록 -->
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --surface: #fff; --text: #1d1d1f; --muted: #6b6b70; --line: #e6e3dc; --accent: #2f6fdf; --active-bg: #d9e6ff; --bad: #c43c3c; --on: #fff; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141416; --surface: #1d1d20; --text: #ececef; --muted: #9a9aa2; --line: #2e2e33; --accent: #6d9cf5; --active-bg: #233455; --bad: #f07070; --on: #0d1526; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--accent); }
+main { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; }
+#player { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: calc(14px + env(safe-area-inset-top)) 0 12px; border-bottom: 1px solid var(--line); }
+.top { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+h1 { font-size: 1.25rem; line-height: 1.35; margin: 10px 0 2px; }
+.orig, #msg { font-size: 0.85rem; color: var(--muted); margin: 0; min-height: 1.3em; }
+#msg.bad { color: var(--bad); }
+.seek { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seek input { flex: 1; min-width: 0; height: 32px; accent-color: var(--accent); }
+.row { display: flex; gap: 8px; }
+.row button { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); white-space: nowrap; }
+#pp { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 700; }
+.row [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--active-bg); }
+/* 영상은 숨겨도 재생되도록 자리만 줄인다 */
+#frame { height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+#frame.show { height: min(52vh, 480px); aspect-ratio: 9 / 16; margin: 12px auto 0; opacity: 1; pointer-events: auto; border-radius: 12px; background: #000; }
+#frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+li button { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 12px 8px; }
+li.on { background: var(--active-bg); }
+li.on b { color: var(--accent); }
+li b { display: block; font-weight: 600; line-height: 1.4; }
+li span { font-size: 0.8rem; color: var(--muted); }
+li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none; }
+.keys { display: none; color: var(--muted); font-size: 0.82rem; }
+@media (min-width: 900px) {
+  main { max-width: 1080px; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 0 40px; padding: 24px 24px 40px; }
+  #player { align-self: start; top: 24px; border: 0; padding: 0; }
+  .keys { display: block; }
+}
+</style>
+</head>
+<body>
+<main>
+  <section id="player" aria-label="재생기">
+    <div class="top"><a href="./">‹ talkclips</a><span id="pos"></span></div>
+    <h1 id="title">불러오는 중</h1>
+    <p class="orig" id="orig"></p>
+    <div id="frame"></div>
+    <div class="seek"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="재생 위치"><span id="len">0:00</span></div>
+    <div class="row">
+      <button id="prev">이전</button><button id="pp">재생</button><button id="next">다음</button>
+      <button id="loop">반복</button><button id="show">영상</button>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+    <p class="keys">스페이스 재생·멈춤, j 다음, k 이전, r 반복, v 영상</p>
+  </section>
+  <ol id="list" aria-label="재생 목록"></ol>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const YT = "https://www.youtube.com";
+  const mm = (n) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+  const remember = (k, v) => { try { localStorage.setItem("talkclips-listen-" + k, v); } catch {} };
+  const recall = (k) => { try { return localStorage.getItem("talkclips-listen-" + k); } catch { return null; } };
+  let known = {}, ids = [], i = 0, on = false, t = 0, d = 0, wanted = false, dragging = false, failed = 0, watch = 0;
+  let loop = recall("loop") !== "0", show = false;
+
+  // 주소의 id는 모양이 맞는 것만 쓴다 (겹치면 처음 것)
+  const fromHash = () => {
+    const m = /(?:^#|&)ids=([^&]*)/.exec(location.hash);
+    return m ? [...new Set(m[1].split(","))].filter((x) => /^[\w-]{11}$/.test(x)) : [];
+  };
+  const name = (id) => known[id]?.title_ko || known[id]?.title || "YouTube 영상";
+  const say = (s, bad) => { $("msg").textContent = s; $("msg").className = bad ? "bad" : ""; };
+  const send = (func, ...args) => $("frame").firstChild?.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), YT);
+
+  const draw = () => {
+    const id = ids[i], v = known[id];
+    $("title").textContent = id ? name(id) : "들을 영상이 없습니다";
+    $("orig").textContent = v?.title_ko ? v.title : "";
+    $("pos").textContent = ids.length ? `${i + 1} / ${ids.length}` : "";
+    $("pp").textContent = on ? "일시정지" : "재생";
+    $("pp").disabled = !id;
+    $("prev").disabled = $("next").disabled = ids.length < 2;
+    $("loop").setAttribute("aria-pressed", loop);
+    $("show").setAttribute("aria-pressed", show);
+    $("frame").classList.toggle("show", show);
+    [...$("list").children].forEach((li, k) => {
+      li.classList.toggle("on", k === i);
+      k === i ? li.setAttribute("aria-current", "true") : li.removeAttribute("aria-current");
+    });
+    document.title = (id ? name(id) + " · " : "") + "이어 듣기";
+  };
+  const time = () => {
+    $("now").textContent = mm(t);
+    $("len").textContent = mm(d);
+    $("seek").max = d || 1;
+    if (!dragging) $("seek").value = t;
+  };
+  const list = () => {
+    $("list").replaceChildren(...ids.map((id, k) => {
+      const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("span");
+      n.textContent = name(id);
+      s.textContent = known[id] ? mm(known[id].seconds) : "";
+      b.append(n, s);
+      b.onclick = () => go(k);
+      li.append(b);
+      if (known[id]) {
+        const a = document.createElement("a");
+        a.href = "./?v=" + id;
+        a.textContent = "학습";
+        a.setAttribute("aria-label", name(id) + " 문장 학습");
+        li.append(a);
+      }
+      return li;
+    }));
+  };
+  // 휴대폰 브라우저가 자동 재생을 막으면 영상을 보여 주고 직접 누르게 한다
+  const expect = () => {
+    clearTimeout(watch);
+    watch = setTimeout(() => {
+      if (on || !wanted) return;
+      show = true;
+      say("영상을 한 번 눌러 주세요");
+      draw();
+    }, 5000);
+  };
+  const go = (k) => {
+    i = k; t = d = 0; on = false; wanted = true;
+    say("");
+    const f = $("frame").firstChild;
+    if (f) send("loadVideoById", ids[i]);
+    else {
+      const n = document.createElement("iframe");
+      n.allow = "autoplay; encrypted-media; fullscreen";
+      n.referrerPolicy = "strict-origin-when-cross-origin";
+      n.title = "YouTube";
+      n.src = `${YT}/embed/${ids[i]}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      n.onload = () => n.contentWindow.postMessage('{"event":"listening","id":1}', YT);
+      $("frame").replaceChildren(n);
+    }
+    expect();
+    draw();
+    time();
+  };
+  const toggle = () => {
+    if (!ids.length) return;
+    if (!$("frame").firstChild) return go(i);
+    wanted = !on;
+    send(on ? "pauseVideo" : "playVideo");
+    if (wanted) expect();
+  };
+  const step = (n) => ids.length && go((i + n + ids.length) % ids.length);
+  const ended = () => {
+    if (i + 1 < ids.length || loop) step(1);
+    else { wanted = on = false; draw(); }
+  };
+  addEventListener("message", (e) => {
+    if (e.origin !== YT || e.source !== $("frame").firstChild?.contentWindow) return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event === "onError") {
+      failed++;
+      if (failed >= ids.length) { wanted = false; return say("재생할 수 있는 영상이 없습니다", true); }
+      say(`"${name(ids[i])}"은 재생할 수 없어 건너뜁니다`, true);
+      return void setTimeout(() => step(1), 1500);
+    }
+    const x = m.info;
+    if (!x || typeof x !== "object") return;
+    // 바꾸기 직전 영상이 늦게 보낸 소식은 버린다
+    if (x.videoData?.video_id && x.videoData.video_id !== ids[i]) return;
+    if (typeof x.duration === "number") d = x.duration;
+    if (typeof x.currentTime === "number") t = x.currentTime;
+    if (typeof x.playerState === "number") {
+      const was = on;
+      on = x.playerState === 1 || (x.playerState === 3 && on);
+      if (on) { failed = 0; clearTimeout(watch); if (!was) say(""); }
+      if (x.playerState === 0 && wanted && t > 0) return ended();
+      draw();
+    }
+    time();
+  });
+
+  const flipLoop = () => { loop = !loop; remember("loop", loop ? "1" : "0"); draw(); };
+  const flipShow = () => { show = !show; draw(); };
+  $("pp").onclick = toggle;
+  $("prev").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  $("loop").onclick = flipLoop;
+  $("show").onclick = flipShow;
+  $("seek").oninput = () => { dragging = true; $("now").textContent = mm(+$("seek").value); };
+  $("seek").onchange = () => { dragging = false; t = +$("seek").value; send("seekTo", t, true); };
+  // 한글 입력에서도 되도록 글자가 아니라 키 위치로 본다
+  const KEYS = { Space: toggle, KeyJ: () => step(1), KeyK: () => step(-1), KeyR: flipLoop, KeyV: flipShow };
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !KEYS[e.code] || e.target.id === "seek") return;
+    e.preventDefault();
+    if (!e.repeat) KEYS[e.code]();
+  });
+
+  const open = () => {
+    ids = fromHash();
+    if (!ids.length) ids = Object.values(known).filter((v) => !v.audio).sort((a, b) => b.published.localeCompare(a.published)).slice(0, 20).map((v) => v.id);
+    i = 0; on = wanted = false; t = d = 0;
+    clearTimeout(watch);
+    $("frame").replaceChildren();
+    list();
+    draw();
+    time();
+  };
+  addEventListener("hashchange", open);
+  fetch("plans/index.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((all) => {
+    known = Object.fromEntries(all.map((v) => [v.id, v]));
+    open();
+  });
+}
+</script>
+</body>
+</html>
