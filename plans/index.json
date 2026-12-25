@@ -1,5 +1,14 @@
 [
  {
+  "id": "STDkVQCNCBM",
+  "title": "Why are simple chores so hard for robots? - Sergey Levine",
+  "title_ko": "현실에는 깔끔한 추상이 없다",
+  "summary_ko": "AI는 나사가 소파 밑으로 굴러갔다는 이미지 하나만으로 다음 단계를 계획한다. 그러나 버섯 용기 뚜껑 테이프를 당겨 열다 실패하면 칼을 꺼내야 하는 것처럼, 고차 판단은 저수준 동작과 깊게 얽혀 있다. 현실은 코드처럼 깔끔한 추상을 주지 않고, 우리는 세상을 몸으로 직관적으로 이해하므로 이를 말로 설명하기 어렵다.",
+  "clips": 1,
+  "seconds": 128.0,
+  "published": "2026-12-25"
+ },
+ {
   "id": "QFeT0bBojss",
   "title": "The Mike and Louis Fight | Suits",
   "title_ko": "주유통을 채우라는 말에 터진 싸움과 화해",
