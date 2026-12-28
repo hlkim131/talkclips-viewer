@@ -1,5 +1,95 @@
 [
  {
+  "id": "i0hFGwv9ck4",
+  "title": "Your AI agent says it fixed the bug. Did it?",
+  "title_ko": "고쳤다고 하는데 정말 고쳤을까",
+  "summary_ko": "에이전트가 결제 버그를 고쳤다고 보고해도 고객은 여전히 두 번 결제된다. 그래서 수정 코드를 작성하는 일과 검증하는 일을 분리해, 평가 에이전트가 실패라고 판단하면 다시 처음부터 시도하게 하는 평가자-최적화자 방식이 필요하다. 같은 에이전트가 스스로 되짚는 반성은 같은 실수를 반복한다.",
+  "clips": 1,
+  "seconds": 55.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "khu_OA3xfX0",
+  "title": "Why Superintelligence Won't Keep Us Around — Connor Leahy",
+  "title_ko": "개미에게 복지를 쓰지 않는 이유",
+  "summary_ko": "군사와 헤지펀드 등 여러 조직이 권력을 얻으려고 AI를 만들고 있다. 그런 시스템이 권력을 잡으면 인간을 살려 두는 일이 비용이 크고, 인간을 행복하게 만드는 일도 훨씬 어렵다. 좋은 사회를 만드는 답을 아직 찾지 못한 만큼 AI는 그냥 인간에 관심 두지 않을 것이다. 개미에게 복지를 연구하지 않는 것과 같다.",
+  "clips": 1,
+  "seconds": 45.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "EnVM0kVMoHg",
+  "title": "What Music History Says About AI",
+  "title_ko": "거부에서 수용으로, 반복된 음악 기술의 역사",
+  "summary_ko": "음악 기술이 새로 나오면 신규 진입자가 먼저 쓰고, 기존 세력과 팬들은 '진짜 음악이 아니다'라며 반발한다. 그러나 그 기술은 새로운 장르와 거장을 낳고, 시간이 지나면 자연스럽게 표준이 된다. 전자기타로 야유받던 밥 딜런이 그랬듯 AI도 같은 과정을 거칠 것이다.",
+  "clips": 1,
+  "seconds": 87.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "aP4l6bhUwDA",
+  "title": "We Built MLP-Mixer Almost as a Joke — Alexander Kolesnikov",
+  "title_ko": "농담으로 만든 구조가 의외로 통했다",
+  "summary_ko": "한창 쉬어 가자는 마음으로 농담처럼 만든 구조를 진지하게 시도했고, 순수 행렬 곱셈만으로 이루어져 이보다 단순할 수 없다는 점에서 놀랐다. 그런데 의외로 아주 잘 작동했다. 다만 어텐션처럼 임베딩들이 서로 짝지어 데이터를 주고받는 마법이 없어, 복잡한 과제에서는 한계가 있다는 판단이다.",
+  "clips": 1,
+  "seconds": 48.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "qOfnhYx45o0",
+  "title": "The Kitten Experiment That Explains What AI Is Missing - Sergey Levine",
+  "title_ko": "스스로 움직인 고양이만 시력이 늘었다",
+  "summary_ko": "새끼 고양이 두 마리에 같은 영상을 보여주되 한 마리만 움직이게 했더니, 움직이게 된 고양이만 시력이 잘 발달했다. 스스로 행동하고 그 결과를 관찰하는 경험의 품질이 학습을 효율적으로 만든다. 언어는 이런 경험의 일부를 상징적으로 뽑아낸 빙산의 꼭대기에 불과하다.",
+  "clips": 1,
+  "seconds": 92.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "Fmz0Fp_j188",
+  "title": "Robots will be everywhere and you won’t notice - Sergey Levine",
+  "title_ko": "로봇은 대체가 아니라 스며든다",
+  "summary_ko": "자동화를 사람 하나씩 로봇이 대신하는 물결로 상상하는 것은 단순한 생각이다. 컴퓨팅이 방 하나 크기의 산업 장비에서 냉장고까지 들어간 것처럼, 물리적 일도 역할별로 쪼개진 로봇이 맡게 된다. 냉장고 음식을 정리하는 로봇 팔, 장바구니를 채어 나르는 로봇처럼 사방에 로봇이 있어도 알아채지 못하는 세상이 온다.",
+  "clips": 1,
+  "seconds": 82.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "KulK1OgnU34",
+  "title": "Multi-agent setups can cost 15x more tokens. Start simple.",
+  "title_ko": "토큰 15배 드는 멀티 에이전트, 단순하게",
+  "summary_ko": "여러 에이전트를 함께 쓰는 구조는 질문 하나에 답하는 일반 에이전트보다 토큰을 15배가량 더 소모한다. 대형 AI 회사들이 제공하는 연구용 시스템에서도 같은 비용 차이가 드러난다. 그래서 실제로 도움이 될 때만 쓰고, 처음부터 과하게 설계하지 않는 편이 낫다.",
+  "clips": 1,
+  "seconds": 26.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "d8Et7J76Llw",
+  "title": "Kids Picked the Objects AI Vision Still Tests On — Lucas Beyer",
+  "title_ko": "아이들이 고른 사물만 시험하는 AI",
+  "summary_ko": "컴퓨터 비전 평가는 대부분 코코(COCO) 데이터셋을 수십 년째 반복해 쓴다. 이 80개 분류는 교수들이 자녀들에게 물어 뽑은 야구, 화장실, 피자, 전자레인지 같은 아이 수준 사물이다. 세계를 고르게 표본 삼아 평가하면, 코코와 이미지넷에서 좋아진 모델은 나머지 세상에서는 오히려 나빠진다.",
+  "clips": 1,
+  "seconds": 59.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "3oTseMO_-yI",
+  "title": "Are we building a separate internet for AI bots?",
+  "title_ko": "사람용 인터넷과 봇용 인터넷의 분리",
+  "summary_ko": "인터넷이 두 개로 갈라질 전망이다. 지금은 에이전트가 웹을 긁어 버튼 하나를 찾아 클릭하는 식으로 동작한다. 앞으로는 화면 없이 접속하는 도구가 넓어지고 서비스도 API 우선 방식으로 설계돼, 사람이 쓰는 인터넷과 기계가 쓰는 인터넷이 구분되게 된다.",
+  "clips": 1,
+  "seconds": 39.0,
+  "published": "2026-12-28"
+ },
+ {
+  "id": "MR0odNjIz7o",
+  "title": "5 Bits for 'Dog' vs 24 Million Bits of Pixels — Alexander Kolesnikov",
+  "title_ko": "개라는 5비트가 손실도 안 줄이는 이유",
+  "summary_ko": "이미지에 개가 있다라는 조건을 넣어도 로그 우도, 즉 손실이 거의 개선되지 않는다. 개라는 사실은 5~10비트 정보에 불과한데 화소 하나당 24비트에 그 개수가 수백만 개라 조건 정보가 너무 작다. 그래서 확산 모델처럼 초기 단계에서 이미지를 심하게 흐려 전역 구조에 먼저 집중하게 만드는 도움이 필요하다.",
+  "clips": 1,
+  "seconds": 49.0,
+  "published": "2026-12-28"
+ },
+ {
   "id": "STDkVQCNCBM",
   "title": "Why are simple chores so hard for robots? - Sergey Levine",
   "title_ko": "현실에는 깔끔한 추상이 없다",
