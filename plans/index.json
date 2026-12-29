@@ -1,5 +1,59 @@
 [
  {
+  "id": "iAHNuK2F6uA",
+  "title": "That ‘magic number’ conversation is never a good idea. #FRIENDS",
+  "title_ko": "연인 수를 캐묻는 대화는 늘 망한다",
+  "summary_ko": "파트너가 '너까지 포함해 몇 명이었냐'고 캐묻는 대화는 정직하게 답하든 얼버무려도 위험하다. 한 사람이 사귀었던 상대들을 이름으로 줄줄 외자, 상대는 그중 한 명에게 질투를 드러낸다. 그는 그 관계는 아무 의미 없는 관계였다고 말해버리고선 곧바로 후회한다.",
+  "clips": 1,
+  "seconds": 61.0,
+  "published": "2026-12-29"
+ },
+ {
+  "id": "dSDI2DKOcZw",
+  "title": "Mike and Harvey's All-Time High | Suits",
+  "title_ko": "대마에 취한 마이크와 하비의 장난 모의",
+  "summary_ko": "마이크는 이온음료를 세 병이나 마셔 소변이 주황색이 될까 걱정하고, 하비는 그런 수작을 반복하기보다 새로워야 할 일이라고 반박한다. 둘은 루이스 사무실에 소변을 본 적이 있다는 마이크의 말에 다시 그 일을 저지르기로 모의한다. 그러다 마이크는 개폐기를 꺼내겠다는 말로 진지하지 않음을 농담처럼 넘긴다.",
+  "clips": 1,
+  "seconds": 132.0,
+  "published": "2026-12-29"
+ },
+ {
+  "id": "FsuogNBZxPk",
+  "title": "Kevin Systrom on starting a company",
+  "title_ko": "최고일 필요는 없다, 위험할 만큼만",
+  "summary_ko": "창업자는 최고 실력자가 될 필요가 없다. 아이디어를 직접 만들어보고 구상하고 세상에 보여줄 수 있을 만큼만 배우면 충분하다. 실제로 인스타그램의 170명 직원은 그 일을 훨씬 더 잘하며, 창업자는 아이디어에 끌려 모여든 사람들을 찾아 그 사람들이 그것을 더 좋게 만들게 하면 된다.",
+  "clips": 1,
+  "seconds": 22.0,
+  "published": "2026-12-29"
+ },
+ {
+  "id": "X_gy47Gbfww",
+  "title": "How to stop your AI agent from forgetting what it learned",
+  "title_ko": "AI 에이전트가 배운 것을 잊지 않게 하는 법",
+  "summary_ko": "AI 에이전트는 어떤 해결 방법을 찾아도 일주일이 지나면 다시 잊어버린다. 그래서 과제를 마친 뒤 배운 것을 저장해야 하며, 내부 기억에 남기는 것은 물론이고 더 중요하게는 규칙과 노하우를 재사용 가능한 스킬로 밖으로 꺼내 두어야 한다. 그래야 다음 작업이 처음부터가 아니라 쌓아 온 경험 위에서 시작된다.",
+  "clips": 1,
+  "seconds": 42.0,
+  "published": "2026-12-29"
+ },
+ {
+  "id": "vRQ1ejsllKA",
+  "title": "Finding a new dwarf planet with Claude",
+  "title_ko": "공개 화상을 뒤져 찾은 왜소행성 후보",
+  "summary_ko": "은하를 연구하는 박사과정생이 클로드에게 공개 화상으로 왜소행성 후보를 찾아달라고 했다. 클로드는 밝고 별이 밀집한 은하의 띠를 골라 천 장이 넘는 이미지를 겹쳐 미약한 점을 찾아냈고, 2010년까지의 사진에서도 같은 점이 확인됐다. 전문가 검증과 MIT 연구팀의 공동 저자 참여로 이어진 이 사례는 비슷한 천체가 이미 촬영되고도 놓여 있을 가능성을 보여준다.",
+  "clips": 1,
+  "seconds": 86.0,
+  "published": "2026-12-29"
+ },
+ {
+  "id": "c_40MUJu67Q",
+  "title": "ChatGPT Is a Rock of Uranium Ore — Connor Leahy",
+  "title_ko": "광석 하나로는 핵을 증명할 수 없다",
+  "summary_ko": "챗지피티가 나쁜 일을 하지 않는 것을 보고 안전하다고 결론 내리는 것은 잘 만든 플라스틱 하나 보고 핵 안전이 해결됐다고우는 것과 같다. 우라늄 광석은 온라인에서 사서 방에 두어도 괜찮지만, 무기급 핵장치를 들고 온 사람은 위험하다. 광석에서 핵분열하는 플루토늄에 이르는 과정을 설명하지 못한다면 신뢰할 수 없다.",
+  "clips": 1,
+  "seconds": 56.0,
+  "published": "2026-12-29"
+ },
+ {
   "id": "i0hFGwv9ck4",
   "title": "Your AI agent says it fixed the bug. Did it?",
   "title_ko": "고쳤다고 하는데 정말 고쳤을까",
