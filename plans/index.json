@@ -1,5 +1,45 @@
 [
  {
+  "id": "vYdJv1c9lgg",
+  "title": "Your AI agent wants to push straight to production. Now what?",
+  "title_ko": "프로덕션 직행 막는 자동 검사",
+  "summary_ko": "AI 에이전트는 수정이 작동하고 재현까지 가능해지면 곧바로 프로덕션에 올리려 한다. 그래서 들어오는 것과 나가는 것을 자동으로 검사해야 하며, 테스트 없이 결제 시스템이 바뀌면 자동으로 거부되어야 한다. 자동 검사 옆에는 사람 검토를 두는 방식도 유효하고, 본인도 에이전트가 만든 변경을 직접 확인하지 않은 상태로 반영하지 않는다.",
+  "clips": 1,
+  "seconds": 39.0,
+  "published": "2026-12-30",
+  "track": "tech"
+ },
+ {
+  "id": "RG5qK3J2fzs",
+  "title": "Why would we want robots to take our jobs? - Sergey Levine",
+  "title_ko": "노동을 대신해도 자동화가 필요한 이유",
+  "summary_ko": "완전 자동화는 이전의 생산성 향상과 결이 다르다. 기계가 모든 일을 해내면 인간 노동자에게는 나쁜 일이지만, 분배가 따라간다면 전체는 더 부유해질 수 있다. 그럼에도 아직 하지 못하는 값진 일이 훨씬 많고, 육체 노동이 병목에서 풀리면 더 많은 일을 해낼 수 있으며, 기술 진보는 결국 인간에게 이롭게 쓰여 왔다.",
+  "clips": 1,
+  "seconds": 71.0,
+  "published": "2026-12-30",
+  "track": "tech"
+ },
+ {
+  "id": "xEwKzkeVC-I",
+  "title": "What's new in Transformers.js 4.4?",
+  "title_ko": "생각 먼저, 구조화는 나중이 된 4.4",
+  "summary_ko": "트랜스포머즈 4.4가 공개되며 세 가지 개선이 추가됐다. 대화 파이프라인이 응답 템플릿을 이용해 추론과 답, 도구 호출을 각각 별도 칸으로 나누고, 4.3에서 첫 토큰부터 강제하던 스키마 적용은 답이 시작되는 시점까지 미뤄 모델이 먼저 생각할 수 있게 했다. 파이프라인마다 개별 설정도 줄 수 있어 허깅페이스 허브의 공개 모델과 사설 서버의 비공개 모델을 함께 쓸 수 있다.",
+  "clips": 1,
+  "seconds": 66.0,
+  "published": "2026-12-30",
+  "track": "tech"
+ },
+ {
+  "id": "nBJoK_Th-RA",
+  "title": "Conan apologizes to Willem Dafoe for manufacturing beef between them. #podcast #comedy",
+  "title_ko": "매일 반복한 가짜 갈등에 사과",
+  "summary_ko": "코난은 몇 년 전 코미디 투어 공연이 끝난 뒤 관객 질문 시간에 '누구와 사이가 나쁜가'라는 질문에 늘 윌럼 다포를 지목했다. 실제 갈등은 없었고 웃음이 나오자 매일 같은 농담을 반복했다. 이 가짜 갈등에 사과하며 화해를 제안한다.",
+  "clips": 1,
+  "seconds": 68.0,
+  "published": "2026-12-30",
+  "track": "show"
+ },
+ {
   "id": "iAHNuK2F6uA",
   "title": "That ‘magic number’ conversation is never a good idea. #FRIENDS",
   "title_ko": "연인 수를 캐묻는 대화는 늘 망한다",
