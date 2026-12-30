@@ -30,6 +30,16 @@
   "track": "tech"
  },
  {
+  "id": "9lBVqzHzGvA",
+  "title": "English for Beginners",
+  "title_ko": "초보자를 위한 필수 영어 회화 표현 모음",
+  "summary_ko": "일상생활에서 자주 헷갈리는 문법 표현과 자주 쓰는 회화 구문을 다양한 짧은 대화 상황을 통해 익힌다. 외출 준비, 카페 주문, 주말 계획 등 실용적인 주제를 다룬다.",
+  "clips": 1,
+  "seconds": 60.4,
+  "published": "2026-12-31",
+  "track": "english"
+ },
+ {
   "id": "S_ym2Hdgtxg",
   "title": "Are We Facing the Death of Prompt Engineering?",
   "title_ko": "요령이 필요 없어진 프롬프트 엔지니어링",
