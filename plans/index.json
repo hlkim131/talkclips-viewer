@@ -1,5 +1,55 @@
 [
  {
+  "id": "nZDYkombRsE",
+  "title": "Why running more agents makes you ship less",
+  "title_ko": "많이 동시에 돌리면 적게 배포된다",
+  "summary_ko": "여러 작업을 동시에 밀면 실제로 배포되는 것은 줄어든다. 열 가지를 동시에 진행하면 둘을 잊게 되고, 나흘이 지나야 둘만 끝나며 나머지는 계속 남아 돈다. 대신 가장 중요한 하나를 정해 막히지 않게 만들고, 나머지는 그 작업이 풀리길 기다리는 동안 채우는 일로 두면 그날 프로덕션에 올릴 수 있다.",
+  "clips": 1,
+  "seconds": 46.0,
+  "published": "2026-12-31",
+  "track": "tech"
+ },
+ {
+  "id": "ieQyMZ9rM8c",
+  "title": "It takes all kinds. #TheBigBangTheory",
+  "title_ko": "목이 잘리는 스포츠라던 연 싸움",
+  "summary_ko": "한 사람이 연 싸움 보러 가자며 초대한 뒤, 매우 치열하고 목이 잘리는 스포츠라고 말한다. 곧바로 목이 잘릴 위험은 매우 낮고 연 줄이 피부를 태우는 화상이 진짜 위험이라고 진지하게 정정한다. 상대는 감탄하다가 네브래스카 경기를 보러 올 친구가 있다며 거짓 변명으로 거절하고, 상대도 이를 눈치채며 넘긴다.",
+  "clips": 1,
+  "seconds": 31.0,
+  "published": "2026-12-31",
+  "track": "show"
+ },
+ {
+  "id": "qj3qTPee7Rw",
+  "title": "How Discord Cut Its Median Test Time From 20 Seconds to 2",
+  "title_ko": "디스코드 테스트 시간 20초에서 2초로",
+  "summary_ko": "디스코드는 전역 설정 파일의 방대한 임포트 때문에 테스트 하나가 13초씩 걸렸고, 개발자가 테스트를 자주 돌리지 않게 되는 문제도 있었다. 무거운 초기화만 미리 끝내 두고 대기하는 상주 프로그램을 만들어, 테스트는 그 안에서 즉시 다시 불러오게 했다. 빈 테스트는 0.4초, 복잡한 테스트도 2~4초로 줄어 중간값이 20초에서 2초가 됐다.",
+  "clips": 1,
+  "seconds": 85.0,
+  "published": "2026-12-31",
+  "track": "tech"
+ },
+ {
+  "id": "S_ym2Hdgtxg",
+  "title": "Are We Facing the Death of Prompt Engineering?",
+  "title_ko": "요령이 필요 없어진 프롬프트 엔지니어링",
+  "summary_ko": "예전에는 프롬프트를 잘 쓰기 위한 이상한 요령과 팁이 많았다. 하지만 최신 모델은 이미 그 모범 사례를 알고 있고, 파이썬에서는 의존성을 설치한 뒤 라이브러리 코드를 직접 읽어 동작을 파악한다. 이런 걸 일일이 알려줄 필요조차 없다. 그래서 추가 설치와 설정을 먼저 하라고 하는 안내는, 남과 같은 기본 경험을 원하는 입장에서는 도움이 되지 않는다.",
+  "clips": 1,
+  "seconds": 45.0,
+  "published": "2026-12-31",
+  "track": "tech"
+ },
+ {
+  "id": "8XVMRh1LF84",
+  "title": "AI Agents Copy Your Codebase's Habits",
+  "title_ko": "AI는 프로젝트의 습관을 따라한다",
+  "summary_ko": "AI 코딩 에이전트는 기존 관례를 놀랍도록 충실히 따른다. 프로젝트가 잘 정비되어 있으면 결과물도 훨씬 좋아진다. 그래서 모든 프로젝트를 테스트와 설정 파일이 갖춰진 템플릿으로 시작하고, 직접 쓴 문서만으로도 완성도 높은 결과물을 얻는다.",
+  "clips": 1,
+  "seconds": 39.0,
+  "published": "2026-12-31",
+  "track": "tech"
+ },
+ {
   "id": "RG5qK3J2fzs",
   "title": "Why would we want robots to take our jobs? - Sergey Levine",
   "title_ko": "노동을 대신해도 자동화가 필요한 이유",
