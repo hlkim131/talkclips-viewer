@@ -20,7 +20,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 a { color: var(--accent); }
 main { max-width: 640px; margin: 0 auto; padding: 0 16px 24px; }
 #player { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: calc(14px + env(safe-area-inset-top)) 0 12px; border-bottom: 1px solid var(--line); }
-.top { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+.top { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--muted); }
+.top #pos { margin-left: auto; }
+#lock { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); }
 h1 { font-size: 1.25rem; line-height: 1.35; margin: 10px 0 2px; }
 .orig, #msg { font-size: 0.85rem; color: var(--muted); margin: 0; min-height: 1.3em; }
 #msg.bad { color: var(--bad); }
@@ -53,7 +55,7 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
 <body>
 <main>
   <section id="player" aria-label="재생기">
-    <div class="top"><a href="./">‹ talkclips</a><span id="pos"></span></div>
+    <div class="top"><a href="./">‹ talkclips</a><span id="pos"></span><button id="lock" title="터치 잠금: 켜 둔 채 주머니에 넣을 때">🔒 잠금</button></div>
     <h1 id="title">불러오는 중</h1>
     <p class="orig" id="orig"></p>
     <div id="frame"></div>
@@ -68,6 +70,98 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
   <ol id="list" aria-label="재생 목록"></ol>
 </main>
 <script>
+// ==== 터치 잠금: 재생을 켜 둔 채 주머니에 넣을 때 ====
+// viewer.html과 listen.html이 함께 쓴다 (viewer.py·webapp.py가 LOCK 자리에 끼워 넣는다).
+// 화면 전체를 검은 막으로 덮어 터치와 키를 막고, 손잡이를 끝까지 밀어야 풀린다 (누르기·길게 누르기는 주머니에서도 일어난다).
+// 화면이 꺼지면 YouTube 임베드가 멈추므로 잠근 동안 화면을 켜 둔다 (Wake Lock).
+// 전체 화면으로 바꿔 가장자리를 스쳐도 바로 뒤로 가지 않게 한다 (iPhone은 전체 화면이 없어 막만 덮는다)
+function talkclipsLock(button) {
+  const UNLOCK_RATIO = 0.9;  // 손잡이를 갈 수 있는 거리의 이만큼 밀면 풀린다
+  const style = document.createElement("style");
+  style.textContent = `
+.tc-lock { position: fixed; inset: 0; z-index: 2147483647; background: #000; color: #8a8a90; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 24px calc(72px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tc-lock[hidden] { display: none; }
+.tc-lock p { margin: 0; font-size: 0.85rem; text-align: center; }
+.tc-lock-rail { position: relative; width: min(100%, 320px); height: 60px; border: 1px solid #333338; border-radius: 30px; display: flex; align-items: center; justify-content: center; padding-left: 48px; font-size: 0.9rem; }
+.tc-lock-knob { position: absolute; left: 4px; top: 4px; width: 50px; height: 50px; border-radius: 50%; background: #333338; color: #c8c8ce; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; cursor: grab; touch-action: none; }`;
+  document.head.append(style);
+  const cover = document.createElement("div");
+  cover.className = "tc-lock";
+  cover.hidden = true;
+  cover.setAttribute("role", "dialog");
+  cover.setAttribute("aria-label", "터치 잠금");
+  cover.innerHTML = '<p></p><div class="tc-lock-rail"><span>밀어서 잠금 해제</span><div class="tc-lock-knob">›</div></div>';
+  document.body.append(cover);
+  const note = cover.querySelector("p"), rail = cover.querySelector(".tc-lock-rail"), knob = cover.querySelector(".tc-lock-knob");
+  let locked = false, wake = null, ownFull = false, drag = null;  // drag: {id, x, dx}
+
+  const keepAwake = async () => {
+    let w = null;
+    try { w = await navigator.wakeLock.request("screen"); } catch {}
+    if (!locked) { w?.release(); return; }  // 기다리는 사이에 풀었다
+    if (w) wake = w;
+    note.textContent = w ? "" : "화면이 저절로 꺼지면 재생이 멈출 수 있습니다. 휴대폰의 화면 자동 꺼짐 시간을 늘려 주세요";
+  };
+  const reset = () => { drag = null; knob.style.transform = ""; };
+  const lock = () => {
+    if (locked) return;
+    locked = true;
+    note.textContent = "";
+    reset();
+    cover.hidden = false;
+    document.activeElement?.blur();
+    keepAwake();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => {
+        if (locked) ownFull = true;
+        else document.exitFullscreen().catch(() => {});
+      }, () => {});
+    }
+  };
+  const unlock = () => {
+    if (!locked) return;
+    locked = false;
+    reset();
+    cover.hidden = true;
+    wake?.release().catch(() => {});
+    wake = null;
+    // 몰입 모드가 먼저 띄운 전체 화면은 그대로 둔다
+    if (ownFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    ownFull = false;
+    navigator.vibrate?.(15);
+  };
+
+  button.addEventListener("click", lock);
+  knob.addEventListener("pointerdown", (e) => {
+    if (drag || e.button > 0) return;
+    drag = { id: e.pointerId, x: e.clientX, dx: 0 };
+    knob.setPointerCapture(e.pointerId);
+  });
+  knob.addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const max = rail.clientWidth - knob.offsetWidth - 8;
+    drag.dx = Math.max(0, Math.min(max, e.clientX - drag.x));
+    drag.done = drag.dx >= max * UNLOCK_RATIO;
+    knob.style.transform = `translateX(${drag.dx}px)`;
+  });
+  knob.addEventListener("pointerup", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    if (drag.done) unlock();
+    else reset();
+  });
+  knob.addEventListener("pointercancel", (e) => { if (drag?.id === e.pointerId) reset(); });
+  cover.addEventListener("contextmenu", (e) => e.preventDefault());
+  // 재생 단축키가 듣지 않게 가장 먼저 받아 막는다. PC에서는 Esc로도 푼다
+  addEventListener("keydown", (e) => {
+    if (!locked) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.key === "Escape") unlock();
+  }, true);
+  // 다른 앱에 다녀오면 브라우저가 화면 켜 두기를 풀어 버리므로 다시 건다
+  document.addEventListener("visibilitychange", () => { if (locked && document.visibilityState === "visible") keepAwake(); });
+}
+
 {
   const $ = (id) => document.getElementById(id);
   const YT = "https://www.youtube.com";
@@ -197,6 +291,7 @@ li a { flex: none; padding: 12px 8px; font-size: 0.85rem; text-decoration: none;
     time();
   });
 
+  talkclipsLock($("lock"));
   const flipLoop = () => { loop = !loop; remember("loop", loop ? "1" : "0"); draw(); };
   const flipShow = () => { show = !show; draw(); };
   $("pp").onclick = toggle;

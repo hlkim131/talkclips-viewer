@@ -510,6 +510,7 @@ body.immersive .ctl-pads { grid-template-rows: 42px; }
     </details>
     <button class="list-btn" id="view-btn" title="카드·줄글 바꾸기 (P)">줄글</button>
     <button class="list-btn" id="list-btn" title="클립 목록">☰ 클립</button>
+    <button class="list-btn" id="lock-btn" aria-label="터치 잠금" title="터치 잠금: 켜 둔 채 주머니에 넣을 때">🔒</button>
     <button class="list-btn" id="full-btn" aria-pressed="false" title="몰입 모드: 영상을 화면 가득, 카드는 영상 위에 (F)">⛶</button>
   </div>
   <div class="video-box" id="video-box">
@@ -1122,6 +1123,98 @@ function ytcardsRecordingBrowser(url, recAudio) {
   return { mic: mic, store: store, myVoice: myVoice };
 }
 
+// ==== 터치 잠금: 재생을 켜 둔 채 주머니에 넣을 때 ====
+// viewer.html과 listen.html이 함께 쓴다 (viewer.py·webapp.py가 LOCK 자리에 끼워 넣는다).
+// 화면 전체를 검은 막으로 덮어 터치와 키를 막고, 손잡이를 끝까지 밀어야 풀린다 (누르기·길게 누르기는 주머니에서도 일어난다).
+// 화면이 꺼지면 YouTube 임베드가 멈추므로 잠근 동안 화면을 켜 둔다 (Wake Lock).
+// 전체 화면으로 바꿔 가장자리를 스쳐도 바로 뒤로 가지 않게 한다 (iPhone은 전체 화면이 없어 막만 덮는다)
+function talkclipsLock(button) {
+  const UNLOCK_RATIO = 0.9;  // 손잡이를 갈 수 있는 거리의 이만큼 밀면 풀린다
+  const style = document.createElement("style");
+  style.textContent = `
+.tc-lock { position: fixed; inset: 0; z-index: 2147483647; background: #000; color: #8a8a90; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 24px calc(72px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tc-lock[hidden] { display: none; }
+.tc-lock p { margin: 0; font-size: 0.85rem; text-align: center; }
+.tc-lock-rail { position: relative; width: min(100%, 320px); height: 60px; border: 1px solid #333338; border-radius: 30px; display: flex; align-items: center; justify-content: center; padding-left: 48px; font-size: 0.9rem; }
+.tc-lock-knob { position: absolute; left: 4px; top: 4px; width: 50px; height: 50px; border-radius: 50%; background: #333338; color: #c8c8ce; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; cursor: grab; touch-action: none; }`;
+  document.head.append(style);
+  const cover = document.createElement("div");
+  cover.className = "tc-lock";
+  cover.hidden = true;
+  cover.setAttribute("role", "dialog");
+  cover.setAttribute("aria-label", "터치 잠금");
+  cover.innerHTML = '<p></p><div class="tc-lock-rail"><span>밀어서 잠금 해제</span><div class="tc-lock-knob">›</div></div>';
+  document.body.append(cover);
+  const note = cover.querySelector("p"), rail = cover.querySelector(".tc-lock-rail"), knob = cover.querySelector(".tc-lock-knob");
+  let locked = false, wake = null, ownFull = false, drag = null;  // drag: {id, x, dx}
+
+  const keepAwake = async () => {
+    let w = null;
+    try { w = await navigator.wakeLock.request("screen"); } catch {}
+    if (!locked) { w?.release(); return; }  // 기다리는 사이에 풀었다
+    if (w) wake = w;
+    note.textContent = w ? "" : "화면이 저절로 꺼지면 재생이 멈출 수 있습니다. 휴대폰의 화면 자동 꺼짐 시간을 늘려 주세요";
+  };
+  const reset = () => { drag = null; knob.style.transform = ""; };
+  const lock = () => {
+    if (locked) return;
+    locked = true;
+    note.textContent = "";
+    reset();
+    cover.hidden = false;
+    document.activeElement?.blur();
+    keepAwake();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => {
+        if (locked) ownFull = true;
+        else document.exitFullscreen().catch(() => {});
+      }, () => {});
+    }
+  };
+  const unlock = () => {
+    if (!locked) return;
+    locked = false;
+    reset();
+    cover.hidden = true;
+    wake?.release().catch(() => {});
+    wake = null;
+    // 몰입 모드가 먼저 띄운 전체 화면은 그대로 둔다
+    if (ownFull && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    ownFull = false;
+    navigator.vibrate?.(15);
+  };
+
+  button.addEventListener("click", lock);
+  knob.addEventListener("pointerdown", (e) => {
+    if (drag || e.button > 0) return;
+    drag = { id: e.pointerId, x: e.clientX, dx: 0 };
+    knob.setPointerCapture(e.pointerId);
+  });
+  knob.addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const max = rail.clientWidth - knob.offsetWidth - 8;
+    drag.dx = Math.max(0, Math.min(max, e.clientX - drag.x));
+    drag.done = drag.dx >= max * UNLOCK_RATIO;
+    knob.style.transform = `translateX(${drag.dx}px)`;
+  });
+  knob.addEventListener("pointerup", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    if (drag.done) unlock();
+    else reset();
+  });
+  knob.addEventListener("pointercancel", (e) => { if (drag?.id === e.pointerId) reset(); });
+  cover.addEventListener("contextmenu", (e) => e.preventDefault());
+  // 재생 단축키가 듣지 않게 가장 먼저 받아 막는다. PC에서는 Esc로도 푼다
+  addEventListener("keydown", (e) => {
+    if (!locked) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.key === "Escape") unlock();
+  }, true);
+  // 다른 앱에 다녀오면 브라우저가 화면 켜 두기를 풀어 버리므로 다시 건다
+  document.addEventListener("visibilitychange", () => { if (locked && document.visibilityState === "visible") keepAwake(); });
+}
+
 // 클립 뷰어. viewer.html은 파일에 든 계획으로, 웹앱은 저장소에서 꺼낸 계획으로 부른다 (스크립트 끝의 BOOT 자리)
 // 영상 전체의 한국어 제목·요약 {title, summary} (없으면 ""). 웹앱 목록(webapp_app.js)도 쓴다.
 // 이 필드가 없던 때 만든 쇼츠 계획은 클립 하나가 영상 전체이므로 클립 것을 쓴다 (publish.py의 korean과 같은 규칙)
@@ -1381,6 +1474,7 @@ function init() {
   document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && e.detail > 0) b.blur(); });
   setupRecording();
   setupImmersive();
+  talkclipsLock($("lock-btn"));
   $("view-btn").onclick = () => setView(!prefs.prose);
   setMode(mode);
   setRate(rate);
