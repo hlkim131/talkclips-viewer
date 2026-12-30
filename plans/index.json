@@ -1,15 +1,5 @@
 [
  {
-  "id": "vYdJv1c9lgg",
-  "title": "Your AI agent wants to push straight to production. Now what?",
-  "title_ko": "프로덕션 직행 막는 자동 검사",
-  "summary_ko": "AI 에이전트는 수정이 작동하고 재현까지 가능해지면 곧바로 프로덕션에 올리려 한다. 그래서 들어오는 것과 나가는 것을 자동으로 검사해야 하며, 테스트 없이 결제 시스템이 바뀌면 자동으로 거부되어야 한다. 자동 검사 옆에는 사람 검토를 두는 방식도 유효하고, 본인도 에이전트가 만든 변경을 직접 확인하지 않은 상태로 반영하지 않는다.",
-  "clips": 1,
-  "seconds": 39.0,
-  "published": "2026-12-30",
-  "track": "tech"
- },
- {
   "id": "RG5qK3J2fzs",
   "title": "Why would we want robots to take our jobs? - Sergey Levine",
   "title_ko": "노동을 대신해도 자동화가 필요한 이유",
@@ -70,16 +60,6 @@
   "track": "tech"
  },
  {
-  "id": "X_gy47Gbfww",
-  "title": "How to stop your AI agent from forgetting what it learned",
-  "title_ko": "AI 에이전트가 배운 것을 잊지 않게 하는 법",
-  "summary_ko": "AI 에이전트는 어떤 해결 방법을 찾아도 일주일이 지나면 다시 잊어버린다. 그래서 과제를 마친 뒤 배운 것을 저장해야 하며, 내부 기억에 남기는 것은 물론이고 더 중요하게는 규칙과 노하우를 재사용 가능한 스킬로 밖으로 꺼내 두어야 한다. 그래야 다음 작업이 처음부터가 아니라 쌓아 온 경험 위에서 시작된다.",
-  "clips": 1,
-  "seconds": 42.0,
-  "published": "2026-12-29",
-  "track": "tech"
- },
- {
   "id": "vRQ1ejsllKA",
   "title": "Finding a new dwarf planet with Claude",
   "title_ko": "공개 화상을 뒤져 찾은 왜소행성 후보",
@@ -97,16 +77,6 @@
   "clips": 1,
   "seconds": 56.0,
   "published": "2026-12-29",
-  "track": "tech"
- },
- {
-  "id": "i0hFGwv9ck4",
-  "title": "Your AI agent says it fixed the bug. Did it?",
-  "title_ko": "고쳤다고 하는데 정말 고쳤을까",
-  "summary_ko": "에이전트가 결제 버그를 고쳤다고 보고해도 고객은 여전히 두 번 결제된다. 그래서 수정 코드를 작성하는 일과 검증하는 일을 분리해, 평가 에이전트가 실패라고 판단하면 다시 처음부터 시도하게 하는 평가자-최적화자 방식이 필요하다. 같은 에이전트가 스스로 되짚는 반성은 같은 실수를 반복한다.",
-  "clips": 1,
-  "seconds": 55.0,
-  "published": "2026-12-28",
   "track": "tech"
  },
  {
@@ -156,16 +126,6 @@
   "summary_ko": "자동화를 사람 하나씩 로봇이 대신하는 물결로 상상하는 것은 단순한 생각이다. 컴퓨팅이 방 하나 크기의 산업 장비에서 냉장고까지 들어간 것처럼, 물리적 일도 역할별로 쪼개진 로봇이 맡게 된다. 냉장고 음식을 정리하는 로봇 팔, 장바구니를 채어 나르는 로봇처럼 사방에 로봇이 있어도 알아채지 못하는 세상이 온다.",
   "clips": 1,
   "seconds": 82.0,
-  "published": "2026-12-28",
-  "track": "tech"
- },
- {
-  "id": "KulK1OgnU34",
-  "title": "Multi-agent setups can cost 15x more tokens. Start simple.",
-  "title_ko": "토큰 15배 드는 멀티 에이전트, 단순하게",
-  "summary_ko": "여러 에이전트를 함께 쓰는 구조는 질문 하나에 답하는 일반 에이전트보다 토큰을 15배가량 더 소모한다. 대형 AI 회사들이 제공하는 연구용 시스템에서도 같은 비용 차이가 드러난다. 그래서 실제로 도움이 될 때만 쓰고, 처음부터 과하게 설계하지 않는 편이 낫다.",
-  "clips": 1,
-  "seconds": 26.0,
   "published": "2026-12-28",
   "track": "tech"
  },
@@ -240,16 +200,6 @@
   "track": "tech"
  },
  {
-  "id": "CmPISJItPAs",
-  "title": "Manage your coding agents like a development team",
-  "title_ko": "에이전트에게도 일하는 방식을 알려라",
-  "summary_ko": "사람 개발자 팀이라면 \"우리는 이렇게 일한다\"를 먼저 알려 주듯, 코딩 에이전트에게도 같은 방식의 규칙이 필요하다. 핵심은 스킬을 외부 파일로 빼내 저장소의 일부로 두는 일이다. 에이전트가 새 것을 배우거나 과정을 개선할 수 있으면 그 내용을 스킬에 기록하게 해, 다음 세션에서도 잊지 않게 한다.",
-  "clips": 1,
-  "seconds": 28.0,
-  "published": "2026-12-24",
-  "track": "tech"
- },
- {
   "id": "Nm6s_3kwdZw",
   "title": "How AI Solved 50 \"Impossible\" Math Problems - Terence Tao",
   "title_ko": "AI 수학 성과의 실제 성공률",
@@ -270,16 +220,6 @@
   "track": "tech"
  },
  {
-  "id": "K0pzfLTsNGw",
-  "title": "How I work with coding agents now: one thread per task",
-  "title_ko": "작업 하나마다 스레드를 새로 파는 방식",
-  "summary_ko": "긴 대화 하나를 이어나가기보다, 처리할 작업 하나마다 스레드를 새로 만든다. 에이전트에게 고칠 이슈를 넘기면 스스로 해결한 뒤 완료했다고 알리고, 그때 직접 화면을 확인해 결과를 승인한다. 이어서 코드 변경 요청을 만들어 검토하고 병합하는 것이 현재 대부분의 프로젝트에서 쓰는 절차다.",
-  "clips": 1,
-  "seconds": 23.0,
-  "published": "2026-12-23",
-  "track": "tech"
- },
- {
   "id": "2IjJ5gmhqQI",
   "title": "Why the brain would need a mirror circuit — Jeffrey Seely",
   "title_ko": "역전파가 되려면 거울 회로가 필요하다",
@@ -296,16 +236,6 @@
   "summary_ko": "심층신경망은 매끄러운 함수를 좋아해 부드럽게 근사하지만, 강화학습의 가치 함수와 행동 가치 함수(Q)는 불연속일 수 있다. 버스를 따라 뛰다가 마지막에 기둥을 붙잡고 승차하는지, 버스가 출발해 도랑에 넘어지는지 결과가 갈리는 순간이 그 예다. 이런 불연속은 기울기까지 끊길 수 있어 훨씬 더 나쁘다.",
   "clips": 1,
   "seconds": 77.0,
-  "published": "2026-12-22",
-  "track": "tech"
- },
- {
-  "id": "4SvKBR2KzR8",
-  "title": "Why I switched from VS Code to T3 Code",
-  "title_ko": "브이에스 코드는 아직 에디터 중심",
-  "summary_ko": "브이에스 코드(VS Code)는 여전히 에디터 중심이고 에이전트는 파일 옆 화면에 놓인다. 에이전트 모드로는 개선됐지만 지금은 코파일럿 구독으로 클로드와 코덱스만 쓸 수 있다. 티스리 코드(T3 Code)는 모델을 직접 넣고 이미 가진 구독을 그대로 이어 쓰며 도구 자체는 무료다.",
-  "clips": 1,
-  "seconds": 53.0,
   "published": "2026-12-22",
   "track": "tech"
  },
@@ -376,16 +306,6 @@
   "summary_ko": "구글은 사내 디자이너들에게 가장 성능 좋은 모델과 최대한의 토큰 사용량을 주고, 프롬프트를 극단까지 밀어 최고 수준의 결과물을 만들라고 했다. 결과물이 모두 베이지색이거나 네온색에 치우친 것처럼 첫 시도의 실패 과정까지 함께 남긴다. 그리고 이 전체를 학습 데이터로 쓰고, 좋은 요소는 보상, 나쁜 요소는 감점으로 바꿔 활용한다.",
   "clips": 1,
   "seconds": 55.0,
-  "published": "2026-12-22",
-  "track": "tech"
- },
- {
-  "id": "OuiyLfJDjnE",
-  "title": "Coding agents break your design consistency",
-  "title_ko": "일관성을 지키는 사람은 개발자",
-  "summary_ko": "코드베이스에서는 개발자가 전체를 파악하며 요소들이 어떻게 맞물리는지 관리한다. 그런데 대화나 작업 중심으로 돌아가는 도구를 쓰면 이 조감도를 잃기 쉽다. 실제 작업에서 카드와 색이 페이지마다 서로 달라진 걸 발견했고, 일관성을 지켜주는 장치 자체가 없었다.",
-  "clips": 1,
-  "seconds": 29.0,
   "published": "2026-12-22",
   "track": "tech"
  },
@@ -476,16 +396,6 @@
   "summary_ko": "클라이언트가 처리 능력보다 빠르게 요청을 보내도, 요청을 버리지 않는 완벽한 대기줄은 계속 길어진다. 공간이 모자랄 것 같지만 장비가 넉넉해 버티고, 그 안의 요청은 이미 시간 초과로 죽거나 중복 전송된 것뿐이다. 클라이언트는 계속 다시 시도하니 대기는 더 부풀어ONLY 죽은 일감만 쌓인다.",
   "clips": 1,
   "seconds": 73.0,
-  "published": "2026-12-21",
-  "track": "tech"
- },
- {
-  "id": "BXrbwdIHXi0",
-  "title": "I kept making the Codex panel wider until the code was gone",
-  "title_ko": "코덱스 패널이 넓어지고 코드는 사라졌다",
-  "summary_ko": "지난 1년 동안 코딩을 코덱스(Codex)에게 더 많이 맡기면서 코덱스 패널이 계속 넓어졌다. 어느새 화면 전체를 차지했고, 고쳐지는 코드 대신 요약과 변경 내역만 보게 되었다. 결국 대화가 화면 중앙에 있고 코드는 필요할 때만 확인하는 패널이 된 네 번째 단계에 이르게 되었다.",
-  "clips": 1,
-  "seconds": 42.0,
   "published": "2026-12-21",
   "track": "tech"
  },
@@ -640,16 +550,6 @@
   "track": "show"
  },
  {
-  "id": "D98QgyxNUUM",
-  "title": "Why prompts can't replace source code",
-  "title_ko": "프롬프트는 검증·기록이 안 되는 코드",
-  "summary_ko": "자연어를 새 프로그래밍 언어로 여겨도 프롬프트는 소스 코드를 대신할 수 없다. 영어든 네덜란드어든 모델 버전이나 온도가 다르면 결과가 달라져 똑같은 코드가 나오지 않는다. 그래서 필요한 것은 검증하고 버전을 관리하며 이전 버전과 비교·시험·분석할 수 있는 것, 그것이 바로 소스 코드다.",
-  "clips": 1,
-  "seconds": 39.0,
-  "published": "2026-12-18",
-  "track": "tech"
- },
- {
   "id": "660frlJUsBM",
   "title": "Why a messy table is harder for a robot than a backflip",
   "title_ko": "어수선한 테이블이 공중회전보다 어렵다",
@@ -720,16 +620,6 @@
   "track": "tech"
  },
  {
-  "id": "WIDMcQMF0Cw",
-  "title": "Is Python becoming the new assembly language?",
-  "title_ko": "파이썬이 새 어셈블리가 되는 이유",
-  "summary_ko": "어셈블리 코드도 사람은 이해할 수 있지만 이제 직접 쓰지는 않는다. AI 에이전트가 코드의 대부분을 작성해도 사람은 생성된 코드를 검사하고 디버깅하고 왜 그렇게 동작하는지 이해해야 한다. 그래서 파이썬이나 타입스크립트 같은 상위 언어의 가독성은 오히려 더 중요해질 수 있다.",
-  "clips": 1,
-  "seconds": 44.0,
-  "published": "2026-12-18",
-  "track": "tech"
- },
- {
   "id": "-mv11Y4VGIU",
   "title": "How to sneak 'Illegal' characters into Windows - Computerphile",
   "title_ko": "윈도우가 금지한 따옴표를 우회하다",
@@ -770,32 +660,12 @@
   "track": "tech"
  },
  {
-  "id": "u9z4IkAdsBk",
-  "title": "Design by contract matters more when AI writes the code",
-  "title_ko": "코드를 대신 쓰는 AI에게 필요한 약속",
-  "summary_ko": "함수에 걸 수 있는 제약 조건은, 특히 기계가 자동으로 검사해 준다면 견고한 소프트웨어를 만드는 또 하나의 도구가 된다. 출금 함수라면 인출 금액은 양수이고 잔고는 항상 0 이상이라는 조건을 명시할 수 있다. 에이전트가 코드의 대부분을 작성하는 시대에는 이런 보장이 특히 크게 빛난다.",
-  "clips": 1,
-  "seconds": 36.0,
-  "published": "2026-12-18",
-  "track": "tech"
- },
- {
   "id": "HcaejOboGlk",
   "title": "AI labs shouldn’t get to keep the best AI for themselves",
   "title_ko": "새 모델은 90일 공개 배포 후 사용",
   "summary_ko": "다리오 아모데이는 방금 키운 모델로 더 강한 모델을 만드는 데 60~90일 대기 기간을 두자는 제안을 냈다. 여기에 그 기간 동안 모델을 일반 사용자에게 실제로 배포해야 한다는 조건을 덧붙여야 한다. 입법의 기본값이 강력한 모델의 배포 금지로 가면 역효과가 나고, 외부 배포야말로 안전을 확인하고 이득을 넓게 나누는 길이다.",
   "clips": 1,
   "seconds": 95.0,
-  "published": "2026-12-18",
-  "track": "tech"
- },
- {
-  "id": "5dfrLQyVQ4Q",
-  "title": "AI agents don't care about saving keystrokes",
-  "title_ko": "타이핑 절약보다 검증 가능한 코드",
-  "summary_ko": "AI 에이전트는 사람이 한 글자씩 치는 게 아니라 코드를 직접 읽고 쓰기 때문에, 파이썬의 리스트 내포처럼 짧게 쓰는 문법의 가치는 앞으로 크게 떨어질 수 있다. 대신 언어는 명시성과 계약, 동작을 자동으로 검증할 수 있는 보장 쪽으로 발전할 가능성이 있다. 결국 코드는 쓰기 편함이 아니라 이해하고 수정하며 검증할 수 있는 신뢰성 쪽으로 최적화된다.",
-  "clips": 1,
-  "seconds": 44.0,
   "published": "2026-12-18",
   "track": "tech"
  },
@@ -817,31 +687,6 @@
   "clips": 1,
   "seconds": 44.0,
   "published": "2026-12-18",
-  "track": "tech"
- },
- {
-  "id": "m4GbUDZjtuY",
-  "title": "The 10 Craziest Things Monica and Chandler Did to Hide Their Secret Relationship | Friends",
-  "clips": 5,
-  "seconds": 234.2,
-  "published": "2026-12-16",
-  "track": "show"
- },
- {
-  "id": "YzDlRiEuv-w",
-  "title": "Has eyewitness memory gotten a bad reputation? #TEDTalks",
-  "title_ko": "확신에 찬 첫 지목은 신뢰할 만하다",
-  "summary_ko": "사기 현장의 증거처럼 기억은 만질 때마다 오염된다는 통념이 수십 년간 법체계를 지배했다. 그러나 최근 연구들은 최초 사진 제시에서 확신 있게 범인을 지목한 경우가 매우 신뢰할 수 있음을 보였다. 그래서 첫 지목을 핵심 검증으로 삼고, 그 뒤 확신이 바뀐 지목은 오염으로 볼 수 있게 절차를 바꿔야 한다.",
-  "clips": 1,
-  "seconds": 134.0,
-  "published": "2026-12-11"
- },
- {
-  "id": "q90cWKfItQU",
-  "title": "7 AI Skills You Actually Need",
-  "clips": 5,
-  "seconds": 222.1,
-  "published": "2026-12-11",
   "track": "tech"
  }
 ]
